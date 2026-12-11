@@ -1,4 +1,4 @@
 #!/system/bin/sh
-# The switch goes; tbt= stays in /data/nemesis/epp/settings, so the choice comes back with the package.
-rm -f /data/nemesis/epp/switches/tbt
+# The switches go; tbt= and tbt_units= stay in /data/nemesis/epp/settings, so the choices come back with the package.
+rm -f /data/nemesis/epp/switches/tbt /data/nemesis/epp/switches/tbt_units
 exit 0
