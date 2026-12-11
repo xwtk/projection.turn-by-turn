@@ -162,7 +162,7 @@ if-ne v4, v3, :nem_nolist
 new-array v3, v3, [I
 goto/16 85
 :nem_nolist
-A sendTrip(Lcom/daudio/app/dipo/e/c;)V 279
+A sendTrip(Lcom/daudio/app/dipo/e/c;)V 283
 .method private sendTrip(Lcom/daudio/app/dipo/e/c;)V
     .registers 18
 
@@ -216,6 +216,10 @@ A sendTrip(Lcom/daudio/app/dipo/e/c;)V 279
     invoke-direct {v7, v6}, Lcom/hkmc/usm/USMManager;-><init>(Landroid/content/Context;)V
 
     invoke-virtual {v7}, Lcom/hkmc/usm/USMManager;->getDistanceSpeedUnit()I
+
+    move-result v7
+
+    invoke-static {v7}, Lepp/Gate;->units(I)I
 
     move-result v7
     :try_end_du
@@ -442,7 +446,7 @@ A sendTrip(Lcom/daudio/app/dipo/e/c;)V 279
         :pswitch_4
     .end packed-switch
 .end method
-A rawUnit(I)I 55
+A rawUnit(I)I 61
 .method private rawUnit(I)I
     .registers 5
 
@@ -460,6 +464,10 @@ A rawUnit(I)I 55
     invoke-virtual {v2}, Lcom/hkmc/usm/USMManager;->getDistanceSpeedUnit()I
 
     move-result v0
+
+    invoke-static {v0}, Lepp/Gate;->units(I)I
+
+    move-result v0
     :try_end_ru
     .catch Ljava/lang/Exception; {:try_start_ru .. :try_end_ru} :ru_catch
 
@@ -469,7 +477,9 @@ A rawUnit(I)I 55
     const/4 v0, 0x0
 
     :ru_pick
-    if-nez v0, :ru_miles
+    const/4 v1, 0x1
+
+    if-eq v0, v1, :ru_miles
 
     const/16 v1, 0x3e8
 
@@ -2250,7 +2260,7 @@ M a5cdbb9f10a41074 0 1
 H 5 6 3 8 86a405feddebf5ca 1
 const/16 v2, 0x0
 E
-N Lepp/Gate; epp/Gate.smali 190
+N Lepp/Gate; epp/Gate.smali 253
 .class public final Lepp/Gate;
 .super Ljava/lang/Object;
 .source "Gate.java"
@@ -2259,19 +2269,42 @@ N Lepp/Gate; epp/Gate.smali 190
 # static fields
 .field private static final TBT:Z
 
+.field private static final UNITS:I
+
 
 # direct methods
 .method static constructor <clinit>()V
-    .registers 1
+    .registers 2
 
     const-string v0, "tbt"
 
-    .line 12
-    invoke-static {v0}, Lepp/Gate;->read(Ljava/lang/String;)Z
+    .line 13
+    invoke-static {v0}, Lepp/Gate;->read(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    const-string v1, "0"
+
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
     move-result v0
 
+    xor-int/lit8 v0, v0, 0x1
+
     sput-boolean v0, Lepp/Gate;->TBT:Z
+
+    const-string v0, "tbt_units"
+
+    .line 14
+    invoke-static {v0}, Lepp/Gate;->read(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-static {v0}, Lepp/Gate;->units(Ljava/lang/String;)I
+
+    move-result v0
+
+    sput v0, Lepp/Gate;->UNITS:I
 
     return-void
 .end method
@@ -2279,44 +2312,42 @@ N Lepp/Gate; epp/Gate.smali 190
 .method private constructor <init>()V
     .registers 1
 
-    .line 14
+    .line 16
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
 .end method
 
-.method private static read(Ljava/lang/String;)Z
+.method private static read(Ljava/lang/String;)Ljava/lang/String;
     .registers 6
 
-    const/4 v0, 0x1
+    const/4 v0, 0x0
 
-    const/4 v1, 0x0
+    .line 35
+    :try_start_1
+    new-instance v1, Ljava/io/BufferedReader;
 
-    .line 23
-    :try_start_2
-    new-instance v2, Ljava/io/BufferedReader;
+    new-instance v2, Ljava/io/FileReader;
 
-    new-instance v3, Ljava/io/FileReader;
+    const-string v3, "/data/nemesis/epp/settings"
 
-    const-string v4, "/data/nemesis/epp/settings"
+    invoke-direct {v2, v3}, Ljava/io/FileReader;-><init>(Ljava/lang/String;)V
 
-    invoke-direct {v3, v4}, Ljava/io/FileReader;-><init>(Ljava/lang/String;)V
+    invoke-direct {v1, v2}, Ljava/io/BufferedReader;-><init>(Ljava/io/Reader;)V
+    :try_end_d
+    .catch Ljava/lang/Exception; {:try_start_1 .. :try_end_d} :catch_4e
+    .catchall {:try_start_1 .. :try_end_d} :catchall_47
 
-    invoke-direct {v2, v3}, Ljava/io/BufferedReader;-><init>(Ljava/io/Reader;)V
-    :try_end_e
-    .catch Ljava/lang/Exception; {:try_start_2 .. :try_end_e} :catch_56
-    .catchall {:try_start_2 .. :try_end_e} :catchall_4f
+    .line 36
+    :cond_d
+    :try_start_d
+    invoke-virtual {v1}, Ljava/io/BufferedReader;->readLine()Ljava/lang/String;
 
-    .line 24
-    :cond_e
-    :try_start_e
-    invoke-virtual {v2}, Ljava/io/BufferedReader;->readLine()Ljava/lang/String;
+    move-result-object v2
 
-    move-result-object v1
+    if-eqz v2, :cond_3e
 
-    if-eqz v1, :cond_45
-
-    .line 25
+    .line 37
     new-instance v3, Ljava/lang/StringBuilder;
 
     invoke-direct {v3}, Ljava/lang/StringBuilder;-><init>()V
@@ -2335,110 +2366,152 @@ N Lepp/Gate; epp/Gate.smali 190
 
     move-result-object v3
 
-    invoke-virtual {v1, v3}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+    invoke-virtual {v2, v3}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
 
     move-result v3
 
-    if-eqz v3, :cond_e
+    if-eqz v3, :cond_d
 
-    .line 26
+    .line 38
     invoke-virtual {p0}, Ljava/lang/String;->length()I
 
     move-result p0
 
-    add-int/2addr p0, v0
+    add-int/lit8 p0, p0, 0x1
 
-    invoke-virtual {v1, p0}, Ljava/lang/String;->substring(I)Ljava/lang/String;
+    invoke-virtual {v2, p0}, Ljava/lang/String;->substring(I)Ljava/lang/String;
 
     move-result-object p0
 
     invoke-virtual {p0}, Ljava/lang/String;->trim()Ljava/lang/String;
 
     move-result-object p0
+    :try_end_3a
+    .catch Ljava/lang/Exception; {:try_start_d .. :try_end_3a} :catch_45
+    .catchall {:try_start_d .. :try_end_3a} :catchall_42
 
-    const-string v1, "0"
+    .line 44
+    :try_start_3a
+    invoke-virtual {v1}, Ljava/io/BufferedReader;->close()V
+    :try_end_3d
+    .catch Ljava/lang/Exception; {:try_start_3a .. :try_end_3d} :catch_3d
 
-    invoke-virtual {p0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    :catch_3d
+    return-object p0
 
-    move-result p0
-    :try_end_40
-    .catch Ljava/lang/Exception; {:try_start_e .. :try_end_40} :catch_4c
-    .catchall {:try_start_e .. :try_end_40} :catchall_49
+    :cond_3e
+    :goto_3e
+    :try_start_3e
+    invoke-virtual {v1}, Ljava/io/BufferedReader;->close()V
+    :try_end_41
+    .catch Ljava/lang/Exception; {:try_start_3e .. :try_end_41} :catch_53
 
-    xor-int/2addr p0, v0
+    goto :goto_53
 
-    .line 32
-    :try_start_41
-    invoke-virtual {v2}, Ljava/io/BufferedReader;->close()V
-    :try_end_44
-    .catch Ljava/lang/Exception; {:try_start_41 .. :try_end_44} :catch_44
-
-    :catch_44
-    return p0
-
-    :cond_45
-    :try_start_45
-    invoke-virtual {v2}, Ljava/io/BufferedReader;->close()V
-    :try_end_48
-    .catch Ljava/lang/Exception; {:try_start_45 .. :try_end_48} :catch_5c
-
-    goto :goto_5c
-
-    :catchall_49
+    :catchall_42
     move-exception p0
 
-    move-object v1, v2
+    move-object v0, v1
+
+    goto :goto_48
+
+    :catch_45
+    nop
 
     goto :goto_50
 
-    :catch_4c
-    nop
-
-    move-object v1, v2
-
-    goto :goto_57
-
-    :catchall_4f
+    :catchall_47
     move-exception p0
 
-    :goto_50
-    if-eqz v1, :cond_55
+    :goto_48
+    if-eqz v0, :cond_4d
 
-    :try_start_52
-    invoke-virtual {v1}, Ljava/io/BufferedReader;->close()V
-    :try_end_55
-    .catch Ljava/lang/Exception; {:try_start_52 .. :try_end_55} :catch_55
+    :try_start_4a
+    invoke-virtual {v0}, Ljava/io/BufferedReader;->close()V
+    :try_end_4d
+    .catch Ljava/lang/Exception; {:try_start_4a .. :try_end_4d} :catch_4d
 
-    .line 35
-    :catch_55
-    :cond_55
+    .line 47
+    :catch_4d
+    :cond_4d
     throw p0
 
-    :catch_56
+    :catch_4e
     nop
 
-    :goto_57
-    if-eqz v1, :cond_5c
+    move-object v1, v0
 
-    .line 32
-    :try_start_59
-    invoke-virtual {v1}, Ljava/io/BufferedReader;->close()V
-    :try_end_5c
-    .catch Ljava/lang/Exception; {:try_start_59 .. :try_end_5c} :catch_5c
+    :goto_50
+    if-eqz v1, :cond_53
 
-    :catch_5c
-    :cond_5c
-    :goto_5c
-    return v0
+    goto :goto_3e
+
+    :catch_53
+    :cond_53
+    :goto_53
+    return-object v0
 .end method
 
 .method public static tbt()Z
     .registers 1
 
-    .line 17
+    .line 19
     sget-boolean v0, Lepp/Gate;->TBT:Z
 
     return v0
+.end method
+
+.method public static units(I)I
+    .registers 2
+
+    .line 24
+    sget v0, Lepp/Gate;->UNITS:I
+
+    if-gez v0, :cond_5
+
+    goto :goto_6
+
+    :cond_5
+    move p0, v0
+
+    :goto_6
+    return p0
+.end method
+
+.method private static units(Ljava/lang/String;)I
+    .registers 2
+
+    const-string v0, "1"
+
+    .line 28
+    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_a
+
+    const/4 p0, 0x0
+
+    goto :goto_15
+
+    :cond_a
+    const-string v0, "2"
+
+    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result p0
+
+    if-eqz p0, :cond_14
+
+    const/4 p0, 0x1
+
+    goto :goto_15
+
+    :cond_14
+    const/4 p0, -0x1
+
+    :goto_15
+    return p0
 .end method
 
 D Lcom/daudio/app/dipo/a/a;
@@ -2519,8 +2592,11 @@ R Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjItem; getItemIntArray()[I
 R Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjItem; getItemParamType()I
 R Lcom/tcc/iap2/Iap2NotiMsg; getItemGroup()Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjGroup;
 R Lepp/Gate; TBT:Z
-R Lepp/Gate; read(Ljava/lang/String;)Z
+R Lepp/Gate; UNITS:I
+R Lepp/Gate; read(Ljava/lang/String;)Ljava/lang/String;
 R Lepp/Gate; tbt()Z
+R Lepp/Gate; units(I)I
+R Lepp/Gate; units(Ljava/lang/String;)I
 R Ljava/io/BufferedReader; <init>(Ljava/io/Reader;)V
 R Ljava/io/BufferedReader; close()V
 R Ljava/io/BufferedReader; readLine()Ljava/lang/String;
