@@ -880,7 +880,7 @@ A aheadIcon(IIII)I 326
         0x30 -> :ic_sharpr
         0x31 -> :ic_slightl
         0x32 -> :ic_slightr
-        0x33 -> :ic_begin
+        0x33 -> :ic_ramp
         0x34 -> :ic_keepl
         0x35 -> :ic_keepr
     .end sparse-switch
