@@ -3,16 +3,79 @@
 
 `files/porter/delta/HKMC_DiPO.delta` is the fingerprint pack's patch, and its
 `aheadIcon(IIII)I` block is the table the HUD uses for the current maneuver.  The
-stock table maps the iAP2 types below; the change-highway type (51) used to draw
-the plain straight arrow, which is issue #135's on-ramp merge.
+stock table maps the iAP2 types below; the change-highway type (51, 0x33) used to
+draw the plain straight arrow, which is issue #135's on-ramp merge.
+
+This pins the artifact, not the runtime path: it checks the sparse-switch and the
+labels whose body is a single constant return, but does not model the branches
+before the switch (`p0` 1..4, `p2 == 1`).  Only the DiPO delta has this table;
+`HKMC_Navi_ExSL.delta` and `Iap2ServerApp.delta` have no maneuver-type map, and
+`HKMC_GPM.delta` maps Android Auto turn events to its own icon codes.
 
 Run from the package root: python3 tests/check_turn_map.py
 """
 import re
 import sys
+import zipfile
 from pathlib import Path
 
-DELTA = Path(__file__).resolve().parent.parent / "files/porter/delta/HKMC_DiPO.delta"
+ROOT = Path(__file__).resolve().parent.parent
+DELTA = ROOT / "files/porter/delta/HKMC_DiPO.delta"
+FP = ROOT / "files/porter/fp/HKMC_DiPO.zip"
+STOCK = "com/daudio/app/dipo/e/u.smali"
+
+# The complete ic_types table.  Any edit here must be deliberate.
+TABLE = {
+    0x05: ":ic_begin",
+    0x06: ":ic_round",
+    0x07: ":ic_round",
+    0x08: ":ic_exitr",
+    0x09: ":ic_ramp",
+    0x0A: ":ic_arrive",
+    0x0B: ":ic_dest",
+    0x0C: ":ic_arrive",
+    0x0D: ":ic_keepl",
+    0x0E: ":ic_keepr",
+    0x0F: ":ic_ferry",
+    0x10: ":ic_ferry",
+    0x11: ":ic_ferry",
+    0x12: ":ic_uturn",
+    0x13: ":ic_round",
+    0x14: ":ic_endl",
+    0x15: ":ic_endr",
+    0x16: ":ic_exitl",
+    0x17: ":ic_exitr",
+    0x18: ":ic_arrl",
+    0x19: ":ic_arrr",
+    0x1A: ":ic_uturn",
+    0x1B: ":ic_arrive",
+    0x1C: ":ic_round",
+    0x1D: ":ic_round",
+    0x1E: ":ic_round",
+    0x1F: ":ic_round",
+    0x20: ":ic_round",
+    0x21: ":ic_round",
+    0x22: ":ic_round",
+    0x23: ":ic_round",
+    0x24: ":ic_round",
+    0x25: ":ic_round",
+    0x26: ":ic_round",
+    0x27: ":ic_round",
+    0x28: ":ic_round",
+    0x29: ":ic_round",
+    0x2A: ":ic_round",
+    0x2B: ":ic_round",
+    0x2C: ":ic_round",
+    0x2D: ":ic_round",
+    0x2E: ":ic_round",
+    0x2F: ":ic_sharpl",
+    0x30: ":ic_sharpr",
+    0x31: ":ic_slightl",
+    0x32: ":ic_slightr",
+    0x33: ":ic_ramp",  # iAP2 51 CHANGE_HIGHWAY: ramp arrow, not straight (issue #135)
+    0x34: ":ic_keepl",
+    0x35: ":ic_keepr",
+}
 
 # iAP2 ManeuverType -> the icon the cluster/HUD must get.
 VECTORS = {
@@ -24,33 +87,30 @@ VECTORS = {
 }
 
 
-def fail(message):
-    print("FAIL " + message)
-    return 1
-
-
 def simple_icons(lines):
-    """label -> icon for labels whose body is `const/16 v0, N` then `return v0`."""
+    """label -> icon for labels whose body is `const v0, N` then `return v0`."""
     out = {}
-    for i, line in enumerate(lines):
-        label = line.strip()
-        if not label.startswith(":") or label.startswith(":.end"):
+    i = 0
+    while i < len(lines):
+        label = lines[i].strip()
+        i += 1
+        if not label.startswith(":") or label.startswith(":."):
             continue
-        for j in range(i + 1, min(i + 8, len(lines))):
-            s = lines[j].strip()
-            if not s or s.startswith("#"):
-                continue
-            m = re.fullmatch(r"const/(?:4|16) v0, (0x[0-9a-fA-F]+|\d+)", s)
-            if not m:
-                if s.startswith(":") or s.startswith(".end"):
+        icon = None
+        while i < len(lines):
+            s = lines[i].strip()
+            if s.startswith(":") or s.startswith(".end") or s.startswith(".method"):
+                break
+            if s and not s.startswith("#"):
+                m = re.fullmatch(r"const/(?:4|16) v0, (0x[0-9a-fA-F]+|\d+)", s)
+                if m and icon is None:
+                    icon = int(m.group(1), 0)
+                elif icon is not None and s == "return v0":
+                    out[label] = icon
                     break
-                continue
-            k = j + 1
-            while k < len(lines) and not lines[k].strip():
-                k += 1
-            if k < len(lines) and lines[k].strip() == "return v0":
-                out[label] = int(m.group(1), 0)
-            break
+                elif icon is not None:
+                    break  # more than a single constant return
+            i += 1
     return out
 
 
@@ -58,18 +118,37 @@ def main():
     text = DELTA.read_text(encoding="utf-8")
     m = re.search(r"^A aheadIcon\(IIII\)I (\d+)\n", text, re.M)
     if not m:
-        return fail("no aheadIcon added-method block in " + str(DELTA))
+        print("FAIL no aheadIcon added-method block in " + str(DELTA))
+        return 1
     count = int(m.group(1))
     body = text[m.end():].split("\n")[:count]
     if len(body) != count or body[-1].strip() != ".end method":
-        return fail("aheadIcon block declares %d lines but does not end at .end method" % count)
+        print("FAIL aheadIcon block declares %d lines but does not end at .end method" % count)
+        return 1
+
+    labels = [l.strip().split()[0] for l in body if l.strip().startswith(":") and not l.strip().startswith(":.")]
+    dupes = sorted({l for l in labels if labels.count(l) > 1})
+    if dupes:
+        print("FAIL duplicate labels in aheadIcon: " + ", ".join(dupes))
+        return 1
+
+    try:
+        with zipfile.ZipFile(FP) as pack:
+            stock = pack.read(STOCK).decode("utf-8")
+    except (OSError, KeyError) as e:
+        print("FAIL cannot read %s from %s: %s" % (STOCK, FP, e))
+        return 1
+    if ".method private static aheadIcon(IIII)I" in stock:
+        print("FAIL %s already has aheadIcon; the delta's A block would duplicate it" % STOCK)
+        return 1
 
     icons = simple_icons(body)
     try:
         start = next(i for i, l in enumerate(body) if l.strip() == ":ic_types")
         end = next(i for i in range(start + 1, len(body)) if body[i].strip() == ".end sparse-switch")
     except StopIteration:
-        return fail("no ic_types sparse-switch")
+        print("FAIL no ic_types sparse-switch")
+        return 1
 
     table = {}
     for line in body[start + 1:end]:
@@ -77,21 +156,33 @@ def main():
         if sm:
             table[int(sm.group(1), 0)] = sm.group(2)
 
-    failed = 0
+    failed = False
+    for mtype in sorted(set(TABLE) | set(table)):
+        want = TABLE.get(mtype)
+        got = table.get(mtype)
+        if got != want:
+            failed = True
+            print("FAIL type %d (0x%02x) -> %s, want %s"
+                  % (mtype, mtype, got or "missing", want or "missing"))
+
     for mtype, want in sorted(VECTORS.items()):
         label = table.get(mtype)
         if label is None:
-            failed |= 1
+            failed = True
             print("FAIL type %d (0x%02x): not in ic_types" % (mtype, mtype))
             continue
         got = icons.get(label)
-        if got != want:
-            failed |= 1
-            print("FAIL type %d (0x%02x) -> %s = %s, want 0x%02x"
-                  % (mtype, mtype, label, "?" if got is None else "0x%02x" % got, want))
+        if got is None:
+            failed = True
+            print("FAIL type %d (0x%02x): %s body is not a single constant return"
+                  % (mtype, mtype, label))
+        elif got != want:
+            failed = True
+            print("FAIL type %d (0x%02x) -> %s = 0x%02x, want 0x%02x"
+                  % (mtype, mtype, label, got, want))
         else:
             print("ok   type %d (0x%02x) -> %s = 0x%02x" % (mtype, mtype, label, got))
-    return failed
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
