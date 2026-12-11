@@ -8,9 +8,11 @@ draw the plain straight arrow, which is issue #135's on-ramp merge.
 
 This pins the artifact, not the runtime path: it checks the sparse-switch and the
 labels whose body is a single constant return, but does not model the branches
-before the switch (`p0` 1..4, `p2 == 1`).  Only the DiPO delta has this table;
-`HKMC_Navi_ExSL.delta` and `Iap2ServerApp.delta` have no maneuver-type map, and
-`HKMC_GPM.delta` maps Android Auto turn events to its own icon codes.
+before the switch (`p0` 1..4, `p2 == 1`).  It also checks the `hudName`/`desc`
+blocks that prefer the phone's instruction text on merge/ramp maneuvers.  Only
+the DiPO delta has this table; `HKMC_Navi_ExSL.delta` and `Iap2ServerApp.delta`
+have no maneuver-type map, and `HKMC_GPM.delta` maps Android Auto turn events to
+its own icon codes.
 
 Run from the package root: python3 tests/check_turn_map.py
 """
@@ -77,6 +79,17 @@ TABLE = {
     0x35: ":ic_keepr",
 }
 
+# On-ramp/change-highway maneuvers prefer the phone's instruction text
+# (`mManeuverDescription`, e/v.DL) over the after-road name (e/v.DN).
+TEXT_TYPES = {0x09, 0x33, 0x34, 0x35}
+
+TEXT_VECTORS = [
+    (0x33, "Merge onto 485 North", "NC-51", "Merge onto 485 North"),
+    (0x33, "", "NC-51", "NC-51"),
+    (0x09, "Merge onto I-485 N", "I-485", "Merge onto I-485 N"),
+    (0x05, "Turn right onto X", "Y", "Y"),  # other maneuvers keep the road name
+]
+
 # iAP2 ManeuverType -> the icon the cluster/HUD must get.
 VECTORS = {
     0x05: 0x41,  # FOLLOW_ROAD: plain straight
@@ -112,6 +125,18 @@ def simple_icons(lines):
                     break  # more than a single constant return
             i += 1
     return out
+
+
+def added_method(text, signature):
+    """Return the lines of an `A <signature> <count>` block."""
+    m = re.search(r"^A " + re.escape(signature) + r" (\d+)\n", text, re.M)
+    if not m:
+        return None
+    count = int(m.group(1))
+    lines = text[m.end():].split("\n")[:count]
+    if len(lines) != count or lines[-1].strip() != ".end method":
+        return None
+    return lines
 
 
 def main():
@@ -164,6 +189,39 @@ def main():
             failed = True
             print("FAIL type %d (0x%02x) -> %s, want %s"
                   % (mtype, mtype, got or "missing", want or "missing"))
+
+    hud = added_method(text, "hudName(Lcom/daudio/app/dipo/e/v;)Ljava/lang/String;")
+    desc = added_method(text, "desc(Lcom/daudio/app/dipo/e/v;)Ljava/lang/String;")
+    send = added_method(text, "sendHud(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V")
+    if hud is None or desc is None or send is None:
+        failed = True
+        print("FAIL missing hudName, desc or sendHud block")
+    else:
+        hud_text = "\n".join(hud)
+        if ".registers 4" not in hud_text:
+            failed = True
+            print("FAIL hudName must use .registers 4 (p0 = v3)")
+        if "->hudName(" not in "\n".join(send):
+            failed = True
+            print("FAIL sendHud does not call hudName")
+        if "->desc(" not in hud_text or "->e(" not in hud_text:
+            failed = True
+            print("FAIL hudName does not use desc and e")
+        if not re.search(r"iget-object v0, p0, Lcom/daudio/app/dipo/e/v;->DL:", "\n".join(desc)):
+            failed = True
+            print("FAIL desc does not read e/v.DL")
+        consts = {int(c, 16) for c in re.findall(r"const/16 v1, (0x[0-9a-fA-F]+)", hud_text)}
+        if consts != TEXT_TYPES:
+            failed = True
+            print("FAIL hudName types %s, want %s"
+                  % (sorted(hex(c) for c in consts), sorted(hex(c) for c in TEXT_TYPES)))
+        for mtype, instruction, road, want in TEXT_VECTORS:
+            got = instruction if mtype in TEXT_TYPES and instruction else road
+            if got != want:
+                failed = True
+                print("FAIL text type %d (0x%02x) -> %r, want %r" % (mtype, mtype, got, want))
+            else:
+                print("ok   text type %d (0x%02x) -> %r" % (mtype, mtype, got))
 
     for mtype, want in sorted(VECTORS.items()):
         label = table.get(mtype)

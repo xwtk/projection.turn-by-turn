@@ -9,7 +9,7 @@ detailed-desc="Turn-by-Turn Navigation Projection:
 - Next turn, distance, lanes and arrival on the cluster and HUD
 - From CarPlay and Android Auto navigation
 Needs Wireless CarPlay and Improved Android Auto."
-changelog="freeway merges draw the ramp arrow, not a straight one"
+changelog="freeway merges use the phone's merge text and ramp arrow"
 os=any
 models=any
 depends=usb-handler@>=1.17.2,projection.carplay-aa@>=1.0.0,!enhanced.projection@<=3.99
@@ -25,6 +25,8 @@ postuninstall=scripts/postun.sh
 ;   a right-hand-traffic cluster) draw 0x68 / 0x6b, as CarPlay does; no exit angle (enter only) draws 0x60, not 0x40.
 ; Change highway (iAP2 51 / 0x33, a merge with no side, #135): aheadIcon drew the plain straight arrow 0x41; it draws
 ;   0x56, the on-ramp arrow, as type 9 / 0x09 does. Types 52/53 (0x34/0x35, sided) keep 0x47/0x42.
+; Merge text: Google Maps on CarPlay sends the instruction in mManeuverDescription (e/v.DL); Apple Maps may send only
+;   the road. sendHud now uses DL for on-ramp/change-highway (9, 51, 52, 53) when non-empty, else e/v.e() (DN).
 ; The table is only in DiPO: Navi_ExSL and Iap2ServerApp have no maneuver map; GPM maps Android Auto turn events to
 ;   its own 0x70-0x75 codes and feeds DiPO.
 ; Switch tbt (scripts/post.sh): epp/Gate.tbt() (native/gate/Gate.java) reads /data/nemesis/epp/settings once per

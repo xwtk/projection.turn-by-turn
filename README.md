@@ -12,9 +12,9 @@ A [NEMESIS](https://github.com/xwtk/hmg_nemesis) package (`id=projection.turn-by
 
 ## Tests
 
-- `python3 tests/check_turn_map.py`: parses the shipped DiPO delta and checks the complete maneuver-to-arrow table,
-  including the CarPlay on-ramp and change-highway vectors. `.github/workflows/turn-map.yml` runs it on pull requests
-  and on pushes to `main`, `release/**` and `fix/**`.
+- `python3 tests/check_turn_map.py`: parses the shipped DiPO delta and checks the complete maneuver-to-arrow table and
+  the merge-text selection, including the CarPlay on-ramp and change-highway vectors. `.github/workflows/turn-map.yml`
+  runs it on pull requests and on pushes to `main`, `release/**` and `fix/**`.
 
 ## History
 
