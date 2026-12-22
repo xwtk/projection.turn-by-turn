@@ -234,9 +234,11 @@ Current branch fixes all rows except the still-unverified CarPlay border path:
 stock distance steps, on-change frames (no repeater), `TBT_SUB_INFO` angle
 through `ArHud.subInfo`, bar-none, direct junction geometry and accumulated
 `DT`. `tbt_round` applies to pass-through/cluster HUD distance, not converted
-turn frames. Trap bar overlay (`epp/Trap`) was confirmed in the later drive:
+turn frames. Trap bar overlay (`epp/Trap`) was later confirmed on the wire:
 119/147 trap wire frames carried nonzero `barGraphLevel` (vs 0/12 before both
-`updateTBTTrapInfoNew` call sites were wrapped).
+`updateTBTTrapInfoNew` call sites were wrapped). The cached replay introduced
+in 1.4.0 was removed in 1.4.2 because it could resend stale speed-limit data
+for the advanced junction display; `Trap` now overlays only the current frame.
 
 ## 9. Cluster vs windshield AR HUD (P + I)
 

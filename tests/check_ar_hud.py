@@ -22,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 AR_HUD = ROOT / "native/ar/ArHud.java"
 GATE = ROOT / "native/gate/Gate.java"
+TRAP = ROOT / "native/trap/Trap.java"
 DELTAS = {
     "DiPO": (ROOT / "files/porter/delta/HKMC_DiPO.delta",
              "Lcom/daudio/app/dipo/e/u;", "a(Ljava/lang/Integer;Ljava/lang/Object;)V", 1,
@@ -40,8 +41,12 @@ GATE_SHA256 = "348fcce511ef2a6560e94d670aaa917437657dd31592de387d4147d37948551e"
 
 JAVA_STUB = """package com.hkmc.cluster;
 public class NavigationCluster {
+    public static class NaviTbtTrapInfo {
+        public int barGraphLevel, speedLimit, fixedSpeed, mobileSpeed, warningZone;
+    }
     public int type, side, distErr, combi, unit, bar, barErr, calls, compassErr;
     public float direction, distance, compass;
+    public int trapCalls, trapBar, trapSpeed, trapFixed, trapMobile, trapWarning;
     public void updateTBTInfo(int type, int sideStreet, float direction, float distance,
             int distanceError, int combiSideStreet, int unit, int bar, int barError) {
         this.type = type; this.side = sideStreet; this.direction = direction; this.distance = distance;
@@ -51,6 +56,14 @@ public class NavigationCluster {
     public void updateTBTSubInfo(float distance, int distanceErr, int unit, int hours, int minutes, int timeType,
             int timeFormat, float compassDegree, int compassDegreeErr, int estPointType) {
         this.compass = compassDegree; this.compassErr = compassDegreeErr;
+    }
+    public void updateTBTTrapInfoNew(NaviTbtTrapInfo i) {
+        trapCalls++; trapBar = i.barGraphLevel; trapSpeed = i.speedLimit; trapFixed = i.fixedSpeed;
+        trapMobile = i.mobileSpeed; trapWarning = i.warningZone;
+    }
+    public void updateTBTTrapInfo(int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9,
+            int a10, int a11, int a12, int a13, int a14, int a15, int a16, int a17) {
+        trapCalls++; trapFixed = a1; trapMobile = a2; trapWarning = a6; trapBar = a12; trapSpeed = a13;
     }
 }
 """
@@ -155,6 +168,18 @@ public final class ArHudTest {
         ArHud.subInfo(c, 1f, 0, 2, 17, 4, 0, 1, 0f, -1, 0);
         if (c.compass != want || c.compassErr != err)
             throw new AssertionError(why + ": compass " + c.compass + " err " + c.compassErr);
+    }
+    static void trap() {
+        NavigationCluster n = new NavigationCluster();
+        NavigationCluster.NaviTbtTrapInfo t = new NavigationCluster.NaviTbtTrapInfo();
+        t.speedLimit = 60; t.fixedSpeed = 50; t.mobileSpeed = 70; t.warningZone = 3; t.barGraphLevel = 0;
+        epp.Trap.update(n, t);
+        if (n.trapSpeed != 60 || n.trapFixed != 50 || n.trapMobile != 70 || n.trapWarning != 3
+                || n.trapBar != 0 || t.speedLimit != 60 || t.barGraphLevel != 0)
+            throw new AssertionError("Trap changed speed limit or warning fields");
+        epp.Trap.legacy(n, 50, 70, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 60, 0, 0, 0, 0);
+        if (n.trapSpeed != 60 || n.trapFixed != 50 || n.trapMobile != 70 || n.trapWarning != 3)
+            throw new AssertionError("Trap.legacy changed speed limit or warning fields");
     }
     public static void main(String[] args) {
         int[][] turns = {
@@ -269,6 +294,7 @@ public final class ArHudTest {
         ArHud.remember(1, new int[] {-90, 0}, 90);
         call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
         if (c.side != 0) throw new AssertionError("roundabout roads: " + c.side);
+        trap();
         System.out.println("ArHudTest ok");
     }
 }
@@ -339,6 +365,7 @@ def run_java_vectors():
         (d / "src/android/util/Log.java").write_text("package android.util; public final class Log { public static int i(String t, String m) { return 0; } }")
         (d / "src/epp/ArHud.java").write_text(AR_HUD.read_text(encoding="utf-8"))
         (d / "src/epp/Gate.java").write_text(GATE.read_text(encoding="utf-8"))
+        (d / "src/epp/Trap.java").write_text(TRAP.read_text(encoding="utf-8"))
         (d / "src/ArHudTest.java").write_text(JAVA_TEST)
         srcs = [str(p) for p in (d / "src").rglob("*.java")]
         subprocess.run([javac, "-d", str(d / "cls"), *srcs], check=True)
@@ -420,11 +447,14 @@ def main():
             print("FAIL %s delta method block: %s" % (name, e))
 
     navi = (ROOT / "files/porter/delta/HKMC_Navi_ExSL.delta").read_text(encoding="utf-8")
-    if "N Lepp/Trap; epp/Trap.smali " not in navi or "Lepp/Trap;->update(Lcom/hkmc/cluster/NavigationCluster;Lcom/hkmc/cluster/NavigationCluster$NaviTbtTrapInfo;)V" not in navi:
+    if ("N Lepp/Trap; epp/Trap.smali " not in navi
+            or "Lepp/Trap;->update(Lcom/hkmc/cluster/NavigationCluster;Lcom/hkmc/cluster/NavigationCluster$NaviTbtTrapInfo;)V" not in navi
+            or "Lepp/Trap;->legacy(Lcom/hkmc/cluster/NavigationCluster;IIIIIIIIIIIIIIIII)V" not in navi
+            or "N Lepp/Trap$1;" in navi or "trapLoop()V" in navi or "lastSentAt" in navi):
         failed = True
-        print("FAIL Navi delta lacks the trap-frame overlay wrapper")
+        print("FAIL Navi trap overlay wrapper is missing or still caches/replays trap frames")
     else:
-        print("ok   Navi wraps trap frames with Lepp/Trap")
+        print("ok   Navi overlays native trap frames without caching or replaying")
 
     if len(blocks) == 2 and blocks["DiPO"] != blocks["GPM"]:
         failed = True

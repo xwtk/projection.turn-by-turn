@@ -279,11 +279,15 @@ Drive observation: **77 trap frames, all with `barGraphLevel: 0`**. Speed limits
 varied `20/30/40`. Our `TBT_INFO` frames carried bar values 90 down to 10.
 
 Stock-native capture (section 11) showed native navigation sending nonzero
-trap `barGraphLevel` values matching its turn-frame bar. 1.4.0 therefore wraps
-both `updateTBTTrapInfo` call sites in `HKMC_Navi_ExSL` with `epp/Trap`,
-overlaying only `barGraphLevel` while the ArHud bar lease is fresh and
-preserving the stock speed limit, units and warnings. The visible bar source
-still needs a drive confirmation.
+trap `barGraphLevel` values matching its turn-frame bar. 1.4.0 wrapped both
+`updateTBTTrapInfo` call sites in `HKMC_Navi_ExSL` with `epp/Trap`. The first
+implementation cached and replayed trap frames while the AR bar changed; that
+stale frame also carries the speed limit and advanced-junction warning data, so
+the replay could overwrite current data. 1.4.2 removes the cache and worker:
+`Trap` now only overlays `barGraphLevel` on the native frame as it arrives and
+never replays a frame. Speed limit, advanced-junction data, units and warnings
+always come from the native call. The visible bar source still needs a drive
+confirmation; `TBT_INFO` carries the AR bar.
 
 ## 9. 2026-12-21 drive capture
 
@@ -364,11 +368,11 @@ Captured the same logger path with Kia's built-in navigation guiding, in
   `Gate.sides()`, applies the configured offset, and refreshes the bar lease on
   every phone update. Turn frames go out as in section 13.
 - `Trap` (new, Navi only): wraps `HKMC_Navi_ExSL` `e/a.d([I)V` and
-  `message/a.i([B)V`, overrides only `barGraphLevel` while the bar lease is
-  fresh, caches both object and legacy trap frames, and re-sends them when the
-  bar changes or every 2 s; restores the native bar once the lease expires.
-  Send and cache operations share one lock; the caller's object bar is restored
-  after each send. Speed limit and warning fields stay native.
+  `message/a.i([B)V`, overlays only `barGraphLevel` on the native trap frame
+  as it arrives, and restores the caller's object field after the call.
+  It keeps no cache and starts no worker: replaying an old trap frame would
+  resend stale speed-limit and advanced-junction warning data. Speed limit and
+  warning fields always come from the current native call.
 - `scripts/post.sh` creates `/data/nemesis/epp/tbt/bar` owned by uid 1000
   (system app) mode 0644 so Navi (uid 10019) can read it.
 - `sendHudDist` in DiPO/GPM calls `Gate.adjustDistance`, so the HUD number
