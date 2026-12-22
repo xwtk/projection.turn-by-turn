@@ -113,12 +113,12 @@ Constants: `GUIDE_METERS = 457f`; `scale = clamp(1..9, (int)(meters * 10 / 457))
 | Projection icon | Native `DisplayType` | Direction | Meaning |
 |---:|---:|---:|---|
 | 65 (`0x41`) | 13 `TURN` | 0° | straight |
-| 66 / 144 | 13 `TURN` | 45° | slight right |
+| 66 / 144 | 25 `FORK_2` | 90° | lean/keep right |
 | 67 (`0x43`) | 13 `TURN` | 90° | right |
 | 68 | 13 `TURN` | 135° | sharp right |
 | 69 | 13 `TURN` | 225° | sharp left |
 | 70 (`0x46`) | 13 `TURN` | 270° | left |
-| 71 / 145 | 13 `TURN` | 315° | slight left |
+| 71 / 145 | 25 `FORK_2` | 270° | lean/keep left |
 | 72 | 31 `U_TURN` | 270° | U-turn left / default RHT |
 | 73 | 31 `U_TURN` | 90° | U-turn right / LHT |
 | 81 (`0x51`) | 17 `EXIT_RIGHT` | 90° | exit right |
@@ -130,6 +130,10 @@ Constants: `GUIDE_METERS = 457f`; `scale = clamp(1..9, (int)(meters * 10 / 457))
 | 192/193/195/196/198/200/201/203 | 33 `EXIT_ROUNDABOUT_TRS_LEFT` | 0/45/90/135/180/225/270/315° | CW/LHT roundabout exits |
 
 Other icons (including 112-117 arrival, 172, 176) pass through.
+
+Projection platforms share the lean/keep left/right codes (66/144 and 71/145) with slight turns; the AR HUD
+always renders them as native `FORK_2` right/left, with no side-street mask, so the fork view follows the side
+the icon shows. Icons 173/174 use the same `FORK_2` mapping.
 
 CarPlay driving side (1.4.1): when iAP2 `mDrivingSide` is 1 (driving on the left), DiPO's `aheadIcon` picks the
 right-looping U-turn 73, exit left 82 for a side-less off-ramp (iAP2 8), and the 192+ clockwise roundabout set
@@ -249,7 +253,8 @@ Rules supplied with the working implementation (2026-12-21):
 it builds `[180, exit or arrow angle, DT...]`, runs `CorrectMainAngle` (±22°
 same-slot pushes and exit normalization for straight/slight icons), then
 `SetSideStreetBit`. The 16° heuristic is no longer used. `junction != 0`,
-roundabout types 32/33, and non-TURN native types (17/18/25/31) send 0: native
+roundabout types 32/33, and non-TURN native types (17/18/25/31, including the
+lean/keep `FORK_2` mapping) send 0: native
 `MakeSideStreet` is called only from `SetCaseTurnPoint`'s TURN types (13/16)
 and `SetCaseServiceArea` (13), never from exits, forks or U-turns. Converted
 TURN 13 arrows always carry a mask (renderer check pending). The DiPO `e/v` parser resets `DT` at the

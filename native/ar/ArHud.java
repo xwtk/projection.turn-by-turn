@@ -11,7 +11,7 @@ import java.util.Arrays;
  *
  * The car's AR HUD only animates the cluster's native Navigation.DisplayType values near a maneuver; projection
  * icon codes (64 and up) draw on the cluster and HUD turn list only. update() wraps NavigationCluster.updateTBTInfo:
- * within 457 m a supported projection icon becomes the native type with its 45-degree angle, the junction roads
+ * within 457 m a supported projection icon becomes the native type with its direction, the junction roads
  * CarPlay supplied (sideStreet), the configured distance offset and the car's distance bar. Callers gate tbt().
  *
  * The frames follow the stock navigation's (docs/ar-hud-mapping.md section 13): its distance steps, a turn frame only
@@ -142,12 +142,12 @@ public final class ArHud {
         int type, angle;
         switch (icon) {
             case 65: type = 13; angle = 0; break;
-            case 66: case 144: type = 13; angle = 45; break;
+            case 66: case 144: type = 25; angle = 90; break; // lean/keep right: native FORK_2
             case 67: type = 13; angle = 90; break;
             case 68: type = 13; angle = 135; break;
             case 69: type = 13; angle = 225; break;
             case 70: type = 13; angle = 270; break;
-            case 71: case 145: type = 13; angle = 315; break;
+            case 71: case 145: type = 25; angle = 270; break; // lean/keep left: native FORK_2
             case 72: type = 31; angle = 270; break;
             case 73: type = 31; angle = 90; break;
             case 81: type = 17; angle = 90; break;

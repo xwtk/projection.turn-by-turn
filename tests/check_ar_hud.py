@@ -36,7 +36,7 @@ STATIC_CALL = "invoke-static/range {v0 .. v9}, Lepp/ArHud;->update(Lcom/hkmc/clu
 VIRTUAL_CALL_RE = re.compile(r"invoke-virtual/range \{v0 \.\. v9\}, Lcom/hkmc/cluster/NavigationCluster;->updateTBTInfo\(IIFFIIIII\)V")
 
 # Increment when native/ar/ArHud.java or native/gate/Gate.java changes; rebuild both delta N blocks with the NEMESIS porter.
-AR_HUD_SHA256 = "c0c17c33560330661dd7ebfc4c432c25cf74b0f4e5d9024125ba90c54c25d271"
+AR_HUD_SHA256 = "948c52d80cfeccaf7b411be6f5ea57307a3cb65c0d66f713524ab681f0eb8e02"
 GATE_SHA256 = "9d674f45ef6153b757c6ac512240bd347e1e4bd32b9db4710540405bb1881369"
 
 JAVA_STUB = """package com.hkmc.cluster;
@@ -183,9 +183,9 @@ public final class ArHudTest {
     }
     public static void main(String[] args) {
         int[][] turns = {
-            {65, 13, 0}, {66, 13, 45}, {67, 13, 90}, {68, 13, 135}, {69, 13, 225},
-            {70, 13, 270}, {71, 13, 315}, {72, 31, 270}, {73, 31, 90}, {81, 17, 90},
-            {82, 18, 270}, {173, 25, 90}, {174, 25, 270}, {144, 13, 45}, {145, 13, 315},
+            {65, 13, 0}, {66, 25, 90}, {67, 13, 90}, {68, 13, 135}, {69, 13, 225},
+            {70, 13, 270}, {71, 25, 270}, {72, 31, 270}, {73, 31, 90}, {81, 17, 90},
+            {82, 18, 270}, {173, 25, 90}, {174, 25, 270}, {144, 25, 90}, {145, 25, 270},
         };
         for (int[] t : turns) converted(t[0], t[1], t[2], 100f, 0, 100f);
         converted(86, 13, 0, 100f, 0, 100f);
@@ -252,12 +252,12 @@ public final class ArHudTest {
         if (c.side != 0x4011) throw new AssertionError("straight exit normalization=" + Integer.toHexString(c.side));
         ArHud.remember(0, new int[] {0}, 45, true);
         call(66, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
-        if (c.side != 0x0005) throw new AssertionError("slight exit45=" + Integer.toHexString(c.side));
+        if (c.type != 25 || c.side != 0) throw new AssertionError("lean right fork=" + c.type + "/" + Integer.toHexString(c.side));
         ArHud.remember(0, new int[] {90}, 0, true);
         call(66, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
-        if (c.side != 0x0012) throw new AssertionError("slight exit0 normalization=" + Integer.toHexString(c.side));
+        if (c.type != 25 || c.side != 0) throw new AssertionError("keep right fork=" + c.type + "/" + Integer.toHexString(c.side));
         call(71, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
-        if (c.side != 0x4010) throw new AssertionError("left slight exit0 normalization=" + Integer.toHexString(c.side));
+        if (c.type != 25 || c.side != 0) throw new AssertionError("lean/keep left fork=" + c.type + "/" + Integer.toHexString(c.side));
         call(86, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
         if (c.type != 13 || c.side != 0x0011) throw new AssertionError("overpass straight mask=" + c.type + "/" + Integer.toHexString(c.side));
         ArHud.remember(0, new int[] {5, 11, 12, 349, 350}, 0, true);

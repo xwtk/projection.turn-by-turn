@@ -102,7 +102,8 @@ adb shell service call com.hkmc.micom.cluster 19 \
 
 Projection icon → native conversion is in [`ar-hud-mapping.md` §4](ar-hud-mapping.md#4-projection-icon---native-ar-type).
 `ArHud.kind()` maps icons 65–73, 81/82, 86 (inferred `TURN` 13 @0;
-parked test pending), 173/174 and roundabout icons 96–107 / 192–203;
+parked test pending), 144/145 and 173/174 (66/71/144/145 as `FORK_2`
+right/left), and roundabout icons 96–107 / 192–203;
 icons 112–117 (arrival), 172 and 176 pass through untouched.
 
 Scope note (upstream survey, 2026-12-22): on the **Ioniq 6 RG3 HUD** the
@@ -338,9 +339,9 @@ Lane arrows are numeric/MCU-drawn icon codes, not bitmaps or the AR chevrons.
 
 ## 12. Open questions / future work
 
-1. **Gradual turns / diagonal chevrons**: arrow codes include 22.5° and 337.5°
-   gentle bends; `ArHud.kind()` still uses 45° buckets. Icon 86
-   (ramp/change-highway) now maps to inferred `TURN` 13 @0 (parked test
+1. **Gradual turns / diagonal chevrons**: lean/keep icons 66/71/144/145 now
+   map to native `FORK_2` 90°/270°; 22.5° and 337.5° gentle turns are still
+   unmapped. Icon 86 (ramp/change-highway) now maps to inferred `TURN` 13 @0 (parked test
    pending; older AR HUD animates TURN/EXIT/FORK_2/U_TURN/roundabout exits, not
    overpass 43/44). Map `mDisplayType`, `mManeuverType`, exit angle and our
    sent `direction` for highway exits and a non-merge left turn.
