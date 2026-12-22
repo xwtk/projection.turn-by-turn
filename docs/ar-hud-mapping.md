@@ -96,7 +96,8 @@ Wire argument order (`NavigationCluster.updateTBTInfo`):
 - converts only when `type >= 64`, `distanceError == 0`, valid unit, and
   `0 <= meters <= 457`
 - on conversion sends `type = native DisplayType`, `sideStreet` from
-  `sideStreets(angle)` when `tbt_sides=1` (0 otherwise; section 6.2),
+  `sideStreets(angle)` when `tbt_sides=1` for eligible non-roundabout types
+  13/17/18/25/31 (otherwise 0; section 6.2),
   `direction` = 45° bucket, `distance = step(Gate.offsetDistance(distance, unit), unit)`
   (no `tbt_round`; section 13), `distanceError = 0`, `combiSideStreet` original,
   `unit` original, `bar = scale * 10`, `barError = 0`; frames go out only when
@@ -124,10 +125,11 @@ Constants: `GUIDE_METERS = 457f`; `scale = clamp(1..9, (int)(meters * 10 / 457))
 | 82 (`0x52`) | 18 `EXIT_LEFT` | 270° | exit left |
 | 173 (`0xAD`) | 25 `FORK_2` | 90° | fork right |
 | 174 (`0xAE`) | 25 `FORK_2` | 270° | fork left |
+| 86 (`0x56`) | 44 `OVERPASS_LEFT` | 270° | ramp/change-highway; native RG34→0x56 maps to 44 @270 (inference; parked test pending) |
 | 96/97/99/100/102/104/105/107 | 32 `EXIT_ROUNDABOUT_TRS_RIGHT` | 0/45/90/135/180/225/270/315° | CCW/RHT roundabout exits |
 | 192/193/195/196/198/200/201/203 | 33 `EXIT_ROUNDABOUT_TRS_LEFT` | 0/45/90/135/180/225/270/315° | CW/LHT roundabout exits |
 
-Other icons (including 86/0x56 ramp, 112-117 arrival, 172, 176) pass through.
+Other icons (including 112-117 arrival, 172, 176) pass through.
 
 CarPlay driving side (1.4.1): when iAP2 `mDrivingSide` is 1 (driving on the left), DiPO's `aheadIcon` picks the
 right-looping U-turn 73, exit left 82 for a side-less off-ramp (iAP2 8), and the 192+ clockwise roundabout set
@@ -243,13 +245,16 @@ Rules supplied with the working implementation (2026-12-21):
    second road gets drawn beside the route. (Working-implementation heuristic;
    no 16° rule was found in the reconstructed native mask builders — see §15.)
 
-`ArHud.sideStreets(int arrowAngle)` implements the working exit-slot and 16°
-rules. Native `MakeNormalSideStreet` runs `CorrectMainAngle` (±22° slot
-collision and exit-angle normalization) before `SetSideStreetBit`; the
-patterned path skips `CorrectMainAngle`. Native `SetSideStreetBit` uses the
-route's exit angle (normalized on the normal path) and a 180°-window rule
-(§15). The DiPO `e/v` parser accumulates all item-10 angles for the maneuver
-before `eppRemember` calls `ArHud.remember` (stock replaced `DT` per angle).
+`ArHud.sideStreets(int arrowAngle)` now follows the native normal path (§15):
+it builds `[180, exit or arrow angle, DT...]`, runs `CorrectMainAngle` (±22°
+same-slot pushes and exit normalization for straight/slight icons), then
+`SetSideStreetBit`. The 16° heuristic is no longer used. `junction != 0` and
+roundabout types 32/33 still send 0 because CarPlay has no rotary exit records;
+other converted non-roundabout arrows (13/17/18/25/31) can carry a mask when
+`tbt_sides=1` (renderer check pending). The DiPO `e/v` parser resets `DT` at the
+first item-10 of each message and accumulates later item-10 chunks in that
+message only; `eppHasExit` records whether item 11 was present, and
+`ArHud.remember` copies the road array.
 
 ## 7. Distance observations
 
@@ -473,8 +478,9 @@ different, fixed navi key/IV.
   normalized `angles[1]`; non-exit roads in the 180° window (`168..192` incl.)
   are omitted, and an exit there gets fallback bit 7/8. **No 16°-around-exit
   exclusion was found in the reconstructed normal/patterned builders or their
-  mask helpers** — `ArHud.within16` is the working-implementation heuristic,
-  not native parity. Medium-confidence paths (`FindMainLinks` recursion,
+  mask helpers** — the working implementation's `within16` heuristic is not
+  native parity and has been replaced by `ArHud`'s ported normal pipeline.
+  Medium-confidence paths (`FindMainLinks` recursion,
   `HandleDuplicatedLink` tree merges, vertex-path `RGUGetDiffAngle`) could
   still hide additional rules. `MakeSideStreet` dispatches normal/patterned
   independent of `DisplayType` 13. Roundabouts use the separate

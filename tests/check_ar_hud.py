@@ -35,8 +35,8 @@ STATIC_CALL = "invoke-static/range {v0 .. v9}, Lepp/ArHud;->update(Lcom/hkmc/clu
 VIRTUAL_CALL_RE = re.compile(r"invoke-virtual/range \{v0 \.\. v9\}, Lcom/hkmc/cluster/NavigationCluster;->updateTBTInfo\(IIFFIIIII\)V")
 
 # Increment when native/ar/ArHud.java or native/gate/Gate.java changes; rebuild both delta N blocks with the NEMESIS porter.
-AR_HUD_SHA256 = "4aa05f332d1effe1cf3db67e421165b355716dd41e8929d82745efc5aaa77db7"
-GATE_SHA256 = "957a1929da073b7361f4c026d3f3083b2ad1545786352af2ad50a4c52a3db64f"
+AR_HUD_SHA256 = "93233d9751c1f42d0d593d7561f86d6c339394ff4e5a935956cd708830c69926"
+GATE_SHA256 = "348fcce511ef2a6560e94d670aaa917437657dd31592de387d4147d37948551e"
 
 JAVA_STUB = """package com.hkmc.cluster;
 public class NavigationCluster {
@@ -163,6 +163,7 @@ public final class ArHudTest {
             {82, 18, 270}, {173, 25, 90}, {174, 25, 270}, {144, 13, 45}, {145, 13, 315},
         };
         for (int[] t : turns) converted(t[0], t[1], t[2], 100f, 0, 100f);
+        converted(86, 44, 270, 100f, 0, 100f);
         int[][] rounds = {
             {96, 32, 0}, {97, 32, 45}, {99, 32, 90}, {100, 32, 135},
             {102, 32, 180}, {104, 32, 225}, {105, 32, 270}, {107, 32, 315},
@@ -177,7 +178,7 @@ public final class ArHudTest {
         converted(67, 13, 90, 304.8f, 3, 1000f);
         converted(67, 13, 90, 274.32f, 4, 300f);
         converted(67, 13, 90, 0f, 0, 0f);
-        for (int icon : new int[] {64, 86, 98, 103, 106, 112, 113, 114, 176, 13, 2}) {
+        for (int icon : new int[] {64, 98, 103, 106, 112, 113, 114, 176, 13, 2}) {
             passed(icon, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
         }
         passed(67, 65535, 12.5f, 457.1f, 0, 7, 0, 32, -2);
@@ -212,14 +213,59 @@ public final class ArHudTest {
         } catch (Exception e) { throw new RuntimeException(e); }
         ArHud.remember(0, new int[] {-90, 0}, 90);
         call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
-        if (c.side != ((1 << 0) | (1 << 4) | (1 << 11))) throw new AssertionError("sideStreets=" + c.side);
-        ArHud.remember(0, new int[] {11, 12, 348, 349, 169, 192}, 90);
-        call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
-        if (c.side != (0x4000 | 0x0100 | 0x0010 | 0x0002 | 0x0001))
-            throw new AssertionError("boundary bits=" + Integer.toHexString(c.side));
+        if (c.side != 0x0811) throw new AssertionError("west sideStreets=" + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {0, 90}, -90);
+        call(70, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x0811) throw new AssertionError("left sideStreets=" + Integer.toHexString(c.side));
         ArHud.remember(0, new int[] {80}, 90);
         call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
-        if (c.side != (1 << 4)) throw new AssertionError("near-exit road not omitted: " + c.side);
+        if (c.side != 0x0018) throw new AssertionError("native collision 80=" + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {100}, 90);
+        call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x0030) throw new AssertionError("native collision 100=" + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {168, 169, 179, 180, 192, 193}, 90);
+        call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x0110) throw new AssertionError("native 180-window=" + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {0, 90}, 20, true);
+        call(65, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x4011) throw new AssertionError("straight exit normalization=" + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {0}, 45, true);
+        call(66, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x0005) throw new AssertionError("slight exit45=" + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {90}, 0, true);
+        call(66, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x0012) throw new AssertionError("slight exit0 normalization=" + Integer.toHexString(c.side));
+        call(71, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x4010) throw new AssertionError("left slight exit0 normalization=" + Integer.toHexString(c.side));
+        call(86, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.type != 44 || c.side != 0) throw new AssertionError("overpass side mask=" + c.type + "/" + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {5, 11, 12, 349, 350}, 0, true);
+        call(65, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x4003) throw new AssertionError("native wrap=" + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {90}, 0, true);
+        call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x0011) throw new AssertionError("present zero exit=" + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {90}, 0, false);
+        call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x0018) throw new AssertionError("absent exit fallback=" + Integer.toHexString(c.side));
+        ArHud.remember(0, null, 0, false);
+        call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0) throw new AssertionError("empty geometry=" + c.side);
+        ArHud.remember(0, null, 0, true);
+        call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x0001) throw new AssertionError("present exit-only=" + Integer.toHexString(c.side));
+        int[] shared = {90};
+        ArHud.remember(0, shared, 90);
+        shared[0] = 0;
+        call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x0018) throw new AssertionError("remember did not copy roads: " + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {-90, 0}, 90);
+        call(81, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.type != 17 || c.side != 0x0811) throw new AssertionError("exit-right side mask=" + c.type + "/" + Integer.toHexString(c.side));
+        call(173, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.type != 25 || c.side != 0x0811) throw new AssertionError("fork side mask=" + c.type + "/" + Integer.toHexString(c.side));
+        call(72, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.type != 31 || c.side != 0x0811) throw new AssertionError("u-turn side mask=" + c.type + "/" + Integer.toHexString(c.side));
         ArHud.remember(1, new int[] {-90, 0}, 90);
         call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
         if (c.side != 0) throw new AssertionError("roundabout roads: " + c.side);
@@ -391,13 +437,25 @@ def main():
     else:
         print("ok   DiPO and GPM Lepp/Gate blocks match")
     dipo = (ROOT / "files/porter/delta/HKMC_DiPO.delta").read_text(encoding="utf-8")
+    try:
+        er = "\n".join(added_method(dipo, "A eppRemember(Lcom/daudio/app/dipo/e/v;)I"))
+        if "Lepp/ArHud;->remember(I[IIZ)V" not in er or "eppHasExit:Z" not in er:
+            failed = True
+            print("FAIL DiPO eppRemember does not pass exit presence")
+        else:
+            print("ok   DiPO eppRemember passes exit presence")
+    except ValueError as e:
+        failed = True
+        print("FAIL DiPO eppRemember block: %s" % e)
     if ("K a(IILjava/lang/Object;)V" not in dipo or "if-eqz v2, :new_only" not in dipo
             or "if-nez v2, :new_only" in dipo or "move-object v2, v9" not in dipo
-            or "move v2, v9" in dipo):
+            or "move v2, v9" in dipo or "if-nez v11, :epp_keep_dt" not in dipo
+            or "const/4 v11, 0x0" not in dipo or "eppHasExit:Z" not in dipo
+            or "remember(I[IIZ)V" not in dipo):
         failed = True
-        print("FAIL DiPO e/v DT accumulation hunk is missing or malformed")
+        print("FAIL DiPO e/v DT accumulation/exit-presence hunk is missing or malformed")
     else:
-        print("ok   DiPO accumulates item-10 junction angles")
+        print("ok   DiPO accumulates item-10 angles per message and records exit presence")
     return 1 if failed else 0
 
 

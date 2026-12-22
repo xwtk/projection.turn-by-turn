@@ -101,9 +101,9 @@ adb shell service call com.hkmc.micom.cluster 19 \
 | `17` | SERVICE_ROAD_RIGHT | | |
 
 Projection icon → native conversion is in [`ar-hud-mapping.md` §4](ar-hud-mapping.md#4-projection-icon---native-ar-type).
-Current `ArHud.kind()` maps icons 65–73, 81/82, 173/174 and roundabout icons
-96–107 / 192–203; icons 86 (`0x56` ramp/change-highway), 112–117 (arrival), 172
-and 176 pass through untouched.
+`ArHud.kind()` maps icons 65–73, 81/82, 86 (inferred `OVERPASS_LEFT` 44 @270),
+173/174 and roundabout icons 96–107 / 192–203; icons 112–117 (arrival), 172 and
+176 pass through untouched.
 
 ## 4. Arrow codes and roundabouts (W)
 
@@ -330,16 +330,19 @@ Lane arrows are numeric/MCU-drawn icon codes, not bitmaps or the AR chevrons.
 ## 12. Open questions / future work
 
 1. **Gradual turns / diagonal chevrons**: arrow codes include 22.5° and 337.5°
-   gentle bends; current `ArHud.kind()` uses 45° buckets and leaves icon 86
-   (ramp/change-highway) unconverted. Map `mDisplayType`, `mManeuverType`, exit
-   angle and our sent `direction` for highway exits and a non-merge left turn.
+   gentle bends; `ArHud.kind()` still uses 45° buckets. Icon 86
+   (ramp/change-highway) now maps to inferred `OVERPASS_LEFT` 44 @270 (parked
+   test pending). Map `mDisplayType`, `mManeuverType`, exit angle and our sent
+   `direction` for highway exits and a non-merge left turn.
 2. **Gradual chevron growth**: compare first native `TURN` frame (distance, bar,
    type) and every step against Kia; check whether a prepare type or earlier
    native conversion is needed.
 3. **Junction borders on CarPlay**: drive the branch build with
    `EPP-TBT: turn type= angle= sides= junction= roads= exit= mask=` logging;
-   capture a Kia-nav turn where borders visibly appear and compare.
-4. **Exit presence**: `DU=0` is currently indistinguishable from an absent item
-   11; verify whether that affects masks.
+   capture a Kia-nav turn where borders visibly appear and compare. The native
+   `CorrectMainAngle` + `SetSideStreetBit` pipeline and non-roundabout side
+   masks (13/17/18/25/31) are now in `ArHud`; renderer behavior is unverified.
+4. **Exit presence**: DiPO now records item-11 presence (`eppHasExit`) so a
+   real 0° exit is distinct from an absent item 11; verify effect on the car.
 5. **Future (not part of this PR)**: capture the preconditioning notification
    and map its frame/state.
