@@ -133,7 +133,9 @@ Other icons (including 112-117 arrival, 172, 176) pass through.
 
 Projection platforms share the lean/keep left/right codes (66/144 and 71/145) with slight turns; the AR HUD
 always renders them as native `FORK_2` right/left, with no side-street mask, so the fork view follows the side
-the icon shows. Icons 173/174 use the same `FORK_2` mapping.
+the icon shows. Icons 173/174 use the same `FORK_2` mapping. The 2026-12-22 CarPlay drive confirmed the angled
+lean/keep chevrons in the AR HUD with this mapping; the distinct far-field bear arrow and flat-turn chevrons seen
+in stationary service-call tests were not representative of the moving route.
 
 CarPlay driving side (1.4.1): when iAP2 `mDrivingSide` is 1 (driving on the left), DiPO's `aheadIcon` picks the
 right-looping U-turn 73, exit left 82 for a side-less off-ramp (iAP2 8), and the 192+ clockwise roundabout set

@@ -342,8 +342,9 @@ Lane arrows are numeric/MCU-drawn icon codes, not bitmaps or the AR chevrons.
 
 ## 12. Open questions / future work
 
-1. **Gradual turns / diagonal chevrons**: lean/keep icons 66/71/144/145 now
-   map to native `FORK_2` 90°/270°; 22.5° and 337.5° gentle turns are still
+1. **Gradual turns / diagonal chevrons**: lean/keep icons 66/71/144/145 map to
+   native `FORK_2` 90°/270°; the 2026-12-22 CarPlay drive confirmed the angled
+   lean/keep chevrons in the AR HUD. 22.5° and 337.5° gentle turns are still
    unmapped. Icon 86 (ramp/change-highway) now maps to inferred `TURN` 13 @0 (parked test
    pending; older AR HUD animates TURN/EXIT/FORK_2/U_TURN/roundabout exits, not
    overpass 43/44). Map `mDisplayType`, `mManeuverType`, exit angle and our
