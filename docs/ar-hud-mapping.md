@@ -294,12 +294,14 @@ stale frame also carries the speed limit and advanced-junction warning data, so
 the replay could overwrite current data. 1.4.2 removes the cache and worker:
 `Trap` now only overlays `barGraphLevel` on the native frame as it arrives and
 never replays a frame. Speed limit, advanced-junction data, units and warnings
-always come from the native call. The visible bar source was confirmed on the
-2026-12-22 drive: stock navigation sent 152 trap frames, 113 with nonzero
+always come from the native call. The 2026-12-22 drive gives a correlation, not
+proof of the bar source: stock navigation sent 152 trap frames, 113 with nonzero
 `barGraphLevel` (10..90), and EXIF/GPS-matched photos show the cluster junction
 bar filled; Apple CarPlay sent 68 trap frames, all `barGraphLevel: 0`, after the
-overlay removal, and the bar was unfilled. The inline-only overlay is therefore
-kept; `TBT_INFO` carries the AR bar but does not fill the cluster junction bar.
+overlay removal, and the bar was unfilled. Hypothesis: the cluster junction bar
+needs the trap-frame bar; the inline-only overlay was restored to test that on
+the next drive. It is not yet confirmed to restore the bar on CarPlay, and
+`TBT_INFO` still carries the AR bar.
 
 ## 9. 2026-12-21 drive capture
 
