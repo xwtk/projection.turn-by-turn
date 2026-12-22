@@ -46,7 +46,7 @@ postuninstall=scripts/postun.sh
 ;   becomes the native type (TURN 13 with its 45-degree angle, U_TURN 31, EXIT_RIGHT/LEFT 17/18, FORK_2 25,
 ;   TURN 13 straight for the 0x56 Into_Overpass_C/ramp icon 86, roundabouts 32/33) with the car's 90..10 distance bar;
 ;   everything else passes through. CarPlay junction angles (e/v DT/DU, handed over by e/v.eppRemember; eppHasExit
-;   distinguishes a real 0 exit) become the 16-bit sideStreet road bits for non-roundabout converted arrows using the
+;   distinguishes a real 0 exit) become the 16-bit sideStreet road bits for native TURN 13 using the
 ;   stock CorrectMainAngle + SetSideStreetBit rules; e/v resets DT at the first item 10 of each message and
 ;   accumulates later item-10 chunks in that message only. tbt_offset shifts the shown distance. Turn frames use the
 ;   stock navigation's distance steps and go out only when they change, and

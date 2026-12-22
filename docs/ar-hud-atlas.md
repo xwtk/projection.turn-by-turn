@@ -151,10 +151,10 @@ has no bit; later slots shift down by one:
 | 6 | 135° | 6 | 14 | 315° | 13 |
 | 7 | 157.5° | 7 | 15 | 337.5° | 14 |
 
-Exact half-open ranges used by `ArHud.sideBit`: `349..11` → bit 0;
-`[12,34)` 1, `[34,57)` 2, `[57,79)` 3, `[79,102)` 4, `[102,124)` 5,
-`[124,147)` 6, `[147,169)` 7; `169..191` omitted; `[192,214)` 8 through
-`[327,349)` 14.
+Exact half-open ranges used by `ArHud` (`SECTOR_LOW`/`SECTOR_HIGH` and
+`setSideStreetBit`): `349..11` → bit 0; `[12,34)` 1, `[34,57)` 2, `[57,79)` 3,
+`[79,102)` 4, `[102,124)` 5, `[124,147)` 6, `[147,169)` 7; `169..191` omitted;
+`[192,214)` 8 through `[327,349)` 14.
 
 Rules supplied with the working implementation:
 
@@ -350,8 +350,9 @@ Lane arrows are numeric/MCU-drawn icon codes, not bitmaps or the AR chevrons.
 3. **Junction borders on CarPlay**: drive the branch build with
    `EPP-TBT: turn type= angle= junction= roads= exit= exitPresent= mask=` logging;
    capture a Kia-nav turn where borders visibly appear and compare. The native
-   `CorrectMainAngle` + `SetSideStreetBit` pipeline and non-roundabout side
-   masks (13/17/18/25/31) are now in `ArHud`; renderer behavior is unverified.
+   `CorrectMainAngle` + `SetSideStreetBit` pipeline and TURN 13 side mask are
+   now in `ArHud`; exits/forks/U-turns/roundabouts send 0 per native call
+   sites; renderer behavior is unverified.
 4. **Exit presence**: DiPO now records item-11 presence (`eppHasExit`) so a
    real 0° exit is distinct from an absent item 11; verify effect on the car.
 5. **Future (not part of this PR)**: capture the preconditioning notification

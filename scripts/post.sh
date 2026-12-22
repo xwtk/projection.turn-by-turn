@@ -6,6 +6,7 @@
 D=/data/nemesis/epp
 umask 022
 mkdir -p $D/switches $D/tbt || exit 1
+rm -f $D/switches/tbt_sides
 chmod 755 /data/nemesis $D $D/switches $D/tbt
 chown 1000:1000 $D/tbt || exit 1
 : > $D/tbt/bar || exit 1

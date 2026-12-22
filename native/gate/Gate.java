@@ -13,7 +13,7 @@ import java.io.FileOutputStream;
  * tbt_roundabouts=1|2 draws Android Auto roundabouts anticlockwise or clockwise (0 or missing: the car's region),
  * tbt_round=1|2 rounds shown metre/feet distances to the nearest 5 or 10 metres/feet (0 or missing: off),
  * tbt_offset=1..4 shifts shown turn distances by -50, -25, +25 or +50 feet (0 or missing: off).
- * Junction roads are always drawn around converted non-roundabout arrows (roundabouts stay 0).
+ * Junction roads are always drawn around converted TURN arrows (other native types and roundabouts stay 0).
  */
 public final class Gate {
     private static final boolean TBT = !"0".equals(read("tbt"));

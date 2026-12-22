@@ -36,8 +36,8 @@ STATIC_CALL = "invoke-static/range {v0 .. v9}, Lepp/ArHud;->update(Lcom/hkmc/clu
 VIRTUAL_CALL_RE = re.compile(r"invoke-virtual/range \{v0 \.\. v9\}, Lcom/hkmc/cluster/NavigationCluster;->updateTBTInfo\(IIFFIIIII\)V")
 
 # Increment when native/ar/ArHud.java or native/gate/Gate.java changes; rebuild both delta N blocks with the NEMESIS porter.
-AR_HUD_SHA256 = "5a0d997354c92e32c09c265cf2c9cb487e0ef6ceaa0c397d35fe9237e8734ffc"
-GATE_SHA256 = "70f359f50cc52db23bdca947969bcc0a3c8c50c7318aaca696d42238d3dd0f98"
+AR_HUD_SHA256 = "c0c17c33560330661dd7ebfc4c432c25cf74b0f4e5d9024125ba90c54c25d271"
+GATE_SHA256 = "9d674f45ef6153b757c6ac512240bd347e1e4bd32b9db4710540405bb1881369"
 
 JAVA_STUB = """package com.hkmc.cluster;
 public class NavigationCluster {
@@ -282,11 +282,11 @@ public final class ArHudTest {
         if (c.side != 0x0018) throw new AssertionError("remember did not copy roads: " + Integer.toHexString(c.side));
         ArHud.remember(0, new int[] {-90, 0}, 90);
         call(81, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
-        if (c.type != 17 || c.side != 0x0811) throw new AssertionError("exit-right side mask=" + c.type + "/" + Integer.toHexString(c.side));
+        if (c.type != 17 || c.side != 0) throw new AssertionError("exit-right side mask=" + c.type + "/" + Integer.toHexString(c.side));
         call(173, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
-        if (c.type != 25 || c.side != 0x0811) throw new AssertionError("fork side mask=" + c.type + "/" + Integer.toHexString(c.side));
+        if (c.type != 25 || c.side != 0) throw new AssertionError("fork side mask=" + c.type + "/" + Integer.toHexString(c.side));
         call(72, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
-        if (c.type != 31 || c.side != 0x0811) throw new AssertionError("u-turn side mask=" + c.type + "/" + Integer.toHexString(c.side));
+        if (c.type != 31 || c.side != 0) throw new AssertionError("u-turn side mask=" + c.type + "/" + Integer.toHexString(c.side));
         ArHud.remember(1, new int[] {-90, 0}, 90);
         call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
         if (c.side != 0) throw new AssertionError("roundabout roads: " + c.side);
@@ -481,7 +481,17 @@ def main():
         failed = True
         print("FAIL DiPO e/v DT accumulation/exit-presence hunk is missing or malformed")
     else:
-        print("ok   DiPO accumulates item-10 angles per message and records exit presence")
+        try:
+            ev = method_block(dipo, "Lcom/daudio/app/dipo/e/v;", "a(IILjava/lang/Object;)V")
+            mline = next(l for l in ev if l.startswith("M "))
+            if mline.split()[2] != "1":
+                failed = True
+                print("FAIL DiPO e/v method does not raise .registers by 1 for free v11: " + mline)
+            else:
+                print("ok   DiPO e/v method adds the free v11 register")
+        except (ValueError, StopIteration) as e:
+            failed = True
+            print("FAIL DiPO e/v method block: %s" % e)
     for path in (ROOT / "files/porter/delta/HKMC_DiPO.delta",
                  ROOT / "files/porter/delta/HKMC_GPM.delta",
                  ROOT / "files/porter/delta/HKMC_Navi_ExSL.delta"):

@@ -96,8 +96,8 @@ Wire argument order (`NavigationCluster.updateTBTInfo`):
 - converts only when `type >= 64`, `distanceError == 0`, valid unit, and
   `0 <= meters <= 457`
 - on conversion sends `type = native DisplayType`, `sideStreet` from
-  `sideStreets(angle)` for eligible non-roundabout types 13/17/18/25/31
-  (0 otherwise; section 6.2),
+  `sideStreets(angle)` for native TURN 13 (0 for exits, forks, U-turns and
+  roundabouts; section 6.2),
   `direction` = 45° bucket, `distance = step(Gate.offsetDistance(distance, unit), unit)`
   (no `tbt_round`; section 13), `distanceError = 0`, `combiSideStreet` original,
   `unit` original, `bar = scale * 10`, `barError = 0`; frames go out only when
@@ -248,10 +248,11 @@ Rules supplied with the working implementation (2026-12-21):
 `ArHud.sideStreets(int arrowAngle)` now follows the native normal path (§15):
 it builds `[180, exit or arrow angle, DT...]`, runs `CorrectMainAngle` (±22°
 same-slot pushes and exit normalization for straight/slight icons), then
-`SetSideStreetBit`. The 16° heuristic is no longer used. `junction != 0` and
-roundabout types 32/33 still send 0 because CarPlay has no rotary exit records;
-other converted non-roundabout arrows (13/17/18/25/31) always carry a mask
-(renderer check pending). The DiPO `e/v` parser resets `DT` at the
+`SetSideStreetBit`. The 16° heuristic is no longer used. `junction != 0`,
+roundabout types 32/33, and non-TURN native types (17/18/25/31) send 0: native
+`MakeSideStreet` is called only from `SetCaseTurnPoint`'s TURN types (13/16)
+and `SetCaseServiceArea` (13), never from exits, forks or U-turns. Converted
+TURN 13 arrows always carry a mask (renderer check pending). The DiPO `e/v` parser resets `DT` at the
 first item-10 of each message and accumulates later item-10 chunks in that
 message only; `eppHasExit` records whether item 11 was present, and
 `ArHud.remember` copies the road array.
@@ -466,11 +467,13 @@ different, fixed navi key/IV.
   `[12,34),[34,57),[57,79),[79,102),[102,124),[124,147),[147,169)`;
   omit `[169,192)`; bits 8..14 for
   `[192,214),[214,237),[237,259),[259,282),[282,304),[304,327),[327,349)`.
-  Those half-open intervals match `ArHud.sideBit` in §6.2, except that
+  Those half-open intervals are the same table now held in `ArHud`'s
+  `SECTOR_LOW`/`SECTOR_HIGH` and `setSideStreetBit`, except that
   `SetSideStreetBit` intercepts the inclusive 12° window around
-  `angles[0]=180` (`168..192`): non-exit roads there are omitted, whereas
-  `sideBit` assigns 168 to bit 7 and 192 to bit 8. An exit in the window gets
-  fallback bit 7/8. No 16° rule was found in the reconstructed mask builders.
+  `angles[0]=180` (`168..192`): non-exit roads there are omitted, whereas the
+  sector table alone assigns 168 to bit 7 and 192 to bit 8. An exit in the
+  window gets fallback bit 7/8. No 16° rule was found in the reconstructed mask
+  builders.
 - **Side-street builders reconstructed (2026-12-21).**
   `MakeNormalSideStreet`/`MakePatternedSideStreet` build
   `int angles[30] = [180, exitAngle, otherRoadAngles...]` relative to the
@@ -483,8 +486,8 @@ different, fixed navi key/IV.
   normalized `angles[1]`; non-exit roads in the 180° window (`168..192` incl.)
   are omitted, and an exit there gets fallback bit 7/8. **No 16°-around-exit
   exclusion was found in the reconstructed normal/patterned builders or their
-  mask helpers** — the working implementation's `within16` heuristic is not
-  native parity and has been replaced by `ArHud`'s ported normal pipeline.
+  mask helpers** — the working implementation's old `within16` heuristic was
+  not native parity and is gone, replaced by `ArHud`'s ported normal pipeline.
   Medium-confidence paths (`FindMainLinks` recursion,
   `HandleDuplicatedLink` tree merges, vertex-path `RGUGetDiffAngle`) could
   still hide additional rules. `MakeSideStreet` dispatches normal/patterned

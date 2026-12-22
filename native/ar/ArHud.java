@@ -69,9 +69,9 @@ public final class ArHud {
         }
         int nativeType = kind >> 16;
         int angle = (kind >> 4) & 0x1ff;
-        // Native MakeSideStreet feeds normal/patterned arrows; roundabouts need a rotary builder CarPlay cannot
-        // supply, and overpass/arrival icons have no native side mask here. Keep the mask to the converted turn types.
-        int side = sideEligible(nativeType) ? sideStreets(angle) : 0;
+        // Native MakeSideStreet is called only from SetCaseTurnPoint's TURN types (13/16) and SetCaseServiceArea
+        // (13); exits, forks, U-turns and roundabouts never build a side-street mask. CarPlay only converts to 13.
+        int side = nativeType == 13 ? sideStreets(angle) : 0;
         int outBar = barFor(distance == 0f ? 0f : Math.max(0f, meters + Gate.offsetMeters()));
         float shown = step(Gate.offsetDistance(distance, unit), unit);
         Gate.publishBar(outBar); // every phone update, sent or not: it keeps the trap overlay's lease fresh
@@ -171,11 +171,6 @@ public final class ArHud {
                 type = icon >= 192 ? 33 : 32;
         }
         return (type << 16) | (angle << 4);
-    }
-
-    /** Converted arrows that carry a CarPlay side-street mask; roundabouts and overpass 44 are excluded. */
-    private static boolean sideEligible(int nativeType) {
-        return nativeType == 13 || nativeType == 17 || nativeType == 18 || nativeType == 25 || nativeType == 31;
     }
 
     /**
