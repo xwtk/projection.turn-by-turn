@@ -11,7 +11,7 @@ detailed-desc="Turn-by-Turn Navigation Projection:
 - Optional rounding and -50/-25/+25/+50 ft turn distance offset
 - From CarPlay and Android Auto navigation
 Needs Wireless CarPlay and Improved Android Auto."
-changelog="Native AR junction masks for CarPlay turns, ramp icon, and exit-presence parsing"
+changelog="Native AR junction masks, ramp icon and exit-presence parsing"
 os=any
 models=any
 depends=usb-handler@>=1.17.2,projection.carplay-aa@>=1.0.0,!enhanced.projection@<=3.99
