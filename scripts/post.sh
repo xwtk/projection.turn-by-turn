@@ -1,4 +1,5 @@
 #!/system/bin/sh
+# Junction-road drawing is always on (the old tbt_sides switch is ignored).
 # The switches the EPP app shows (enhanced.projection ADDONS.md). The patched apps read tbt=, tbt_units=, tbt_roundabouts=,
 # tbt_round= and tbt_offset= from /data/nemesis/epp/settings once, when they start (epp/Gate, native/gate/Gate.java); no line means on,
 # and the car's units.
@@ -44,12 +45,6 @@ addsw tbt_offset "name=Turn Distance Offset
 summary=Shift the cluster and HUD turn distance earlier or later by 25 or 50 feet without changing the phone's route.
 default=0
 choices=Off|-50 ft|-25 ft|+25 ft|+50 ft
-package=projection.turn-by-turn
-applies=restart" || exit 1
-addsw tbt_sides "name=Draw Junction Roads
-summary=Draw the junction roads CarPlay supplied around the turn arrow. Experimental; needs a visual check on this car.
-default=0
-choices=Off|On
 package=projection.turn-by-turn
 applies=restart" || exit 1
 exit 0

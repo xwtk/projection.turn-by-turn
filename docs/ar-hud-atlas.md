@@ -348,7 +348,7 @@ Lane arrows are numeric/MCU-drawn icon codes, not bitmaps or the AR chevrons.
    type) and every step against Kia; check whether a prepare type or earlier
    native conversion is needed.
 3. **Junction borders on CarPlay**: drive the branch build with
-   `EPP-TBT: turn type= angle= sides= junction= roads= exit= mask=` logging;
+   `EPP-TBT: turn type= angle= junction= roads= exit= exitPresent= mask=` logging;
    capture a Kia-nav turn where borders visibly appear and compare. The native
    `CorrectMainAngle` + `SetSideStreetBit` pipeline and non-roundabout side
    masks (13/17/18/25/31) are now in `ArHud`; renderer behavior is unverified.

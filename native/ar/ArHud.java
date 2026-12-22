@@ -71,7 +71,7 @@ public final class ArHud {
         int angle = (kind >> 4) & 0x1ff;
         // Native MakeSideStreet feeds normal/patterned arrows; roundabouts need a rotary builder CarPlay cannot
         // supply, and overpass/arrival icons have no native side mask here. Keep the mask to the converted turn types.
-        int side = Gate.sides() && sideEligible(nativeType) ? sideStreets(angle) : 0;
+        int side = sideEligible(nativeType) ? sideStreets(angle) : 0;
         int outBar = barFor(distance == 0f ? 0f : Math.max(0f, meters + Gate.offsetMeters()));
         float shown = step(Gate.offsetDistance(distance, unit), unit);
         Gate.publishBar(outBar); // every phone update, sent or not: it keeps the trap overlay's lease fresh
@@ -79,9 +79,8 @@ public final class ArHud {
         if (sameTurn && shown == lDistance && unit == lUnit && outBar == lBar && combiSideStreet == lCombi) return;
         if (!sameTurn)
             Log.i("EPP-TBT", "turn icon=0x" + Integer.toHexString(type) + " type=" + nativeType
-                    + " angle=" + angle + " sides=" + Gate.sides()
-                    + " junction=" + junction + " roads=" + Arrays.toString(roads) + " exit=" + exit
-                    + " exitPresent=" + exitPresent + " mask=0x" + Integer.toHexString(side));
+                    + " angle=" + angle + " junction=" + junction + " roads=" + Arrays.toString(roads)
+                    + " exit=" + exit + " exitPresent=" + exitPresent + " mask=0x" + Integer.toHexString(side));
         cluster.updateTBTInfo(nativeType, side, angle, shown, 0, combiSideStreet, unit, outBar, 0);
         turnOn = cluster;
         lType = nativeType;

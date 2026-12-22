@@ -96,8 +96,8 @@ Wire argument order (`NavigationCluster.updateTBTInfo`):
 - converts only when `type >= 64`, `distanceError == 0`, valid unit, and
   `0 <= meters <= 457`
 - on conversion sends `type = native DisplayType`, `sideStreet` from
-  `sideStreets(angle)` when `tbt_sides=1` for eligible non-roundabout types
-  13/17/18/25/31 (otherwise 0; section 6.2),
+  `sideStreets(angle)` for eligible non-roundabout types 13/17/18/25/31
+  (0 otherwise; section 6.2),
   `direction` = 45° bucket, `distance = step(Gate.offsetDistance(distance, unit), unit)`
   (no `tbt_round`; section 13), `distanceError = 0`, `combiSideStreet` original,
   `unit` original, `bar = scale * 10`, `barError = 0`; frames go out only when
@@ -174,8 +174,8 @@ Observed frames (2026-12-21 drive):
 
 ## 6. `sideStreet` (the missing road around the arrow)
 
-With `tbt_sides=1`, `epp/ArHud.update` fills `sideStreet` from the iPhone's
-junction geometry (`DT` + `DU`, section 2); the stock DiPO call arrives with
+`epp/ArHud.update` fills `sideStreet` from the iPhone's junction geometry
+(`DT` + `DU`, section 2) unconditionally; the stock DiPO call arrives with
 `mSideStreet[0]`.
 
 Observed raw geometry from the drive:
@@ -250,8 +250,8 @@ it builds `[180, exit or arrow angle, DT...]`, runs `CorrectMainAngle` (±22°
 same-slot pushes and exit normalization for straight/slight icons), then
 `SetSideStreetBit`. The 16° heuristic is no longer used. `junction != 0` and
 roundabout types 32/33 still send 0 because CarPlay has no rotary exit records;
-other converted non-roundabout arrows (13/17/18/25/31) can carry a mask when
-`tbt_sides=1` (renderer check pending). The DiPO `e/v` parser resets `DT` at the
+other converted non-roundabout arrows (13/17/18/25/31) always carry a mask
+(renderer check pending). The DiPO `e/v` parser resets `DT` at the
 first item-10 of each message and accumulates later item-10 chunks in that
 message only; `eppHasExit` records whether item 11 was present, and
 `ArHud.remember` copies the road array.
@@ -358,14 +358,13 @@ Captured the same logger path with Kia's built-in navigation guiding, in
 ## 12. 1.4.0 implementation
 
 - `Gate`: `tbt_offset` switch (`Off`, `-50 ft`, `-25 ft`, `+25 ft`, `+50 ft`),
-  `tbt_sides` switch (`Off`, `On`; default off), `offsetDistance` /
-  `adjustDistance`, and a 2.5 s freshness bar lease at
+  `offsetDistance` / `adjustDistance`, and a 2.5 s freshness bar lease at
   `/data/nemesis/epp/tbt/bar` (`publishBar` writes a temp file and renames it;
-  `barOverride` reads it).
+  `barOverride` reads it). Junction-road drawing has no switch and is always on.
 - `ArHud`: the DiPO-added `e/v.eppRemember(v)` passes the junction type, road
   angles and exit angle to `ArHud.remember` and still calls the stock synthetic
-  `v.a(v)` for the maneuver type. `ArHud` uses them for native `TURN` when
-  `Gate.sides()`, applies the configured offset, and refreshes the bar lease on
+  `v.a(v)` for the maneuver type. `ArHud` uses them for native `TURN`, always
+  applies the junction mask, applies the configured offset, and refreshes the bar lease on
   every phone update. Turn frames go out as in section 13.
 - `Trap` (new, Navi only): wraps `HKMC_Navi_ExSL` `e/a.d([I)V` and
   `message/a.i([B)V`, overlays only `barGraphLevel` on the native trap frame
@@ -404,9 +403,11 @@ junction roads.
 - `ArHud` now matches Kia's column in every row except `sideStreet`. Which row
   causes the sudden chevrons is not known; there is no HUD firmware to read. Not
   driven yet.
-- The junction roads were lost inside `ArHud`: either `Gate.sides()` was false or
-  a reflection call failed, both silent. The reflection is gone, and each new
-  turn logs `EPP-TBT: turn type= angle= sides= junction= roads= exit= mask=`.
+- The junction roads were lost inside `ArHud`: either the old `tbt_sides` option
+  was off or a reflection call failed, both silent. The option and reflection
+  are gone, and each new turn logs
+  `EPP-TBT: turn type= angle= junction= roads= exit= exitPresent= mask=`.
+  Junction-road drawing is always on.
 - Kia's navigation also sends functions `0x15`, `0x1c` and `0x2c` and fills all
   three `0x02` distances; projection does not. Next suspects if the chevrons
   still appear suddenly.

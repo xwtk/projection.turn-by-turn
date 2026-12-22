@@ -36,8 +36,8 @@ STATIC_CALL = "invoke-static/range {v0 .. v9}, Lepp/ArHud;->update(Lcom/hkmc/clu
 VIRTUAL_CALL_RE = re.compile(r"invoke-virtual/range \{v0 \.\. v9\}, Lcom/hkmc/cluster/NavigationCluster;->updateTBTInfo\(IIFFIIIII\)V")
 
 # Increment when native/ar/ArHud.java or native/gate/Gate.java changes; rebuild both delta N blocks with the NEMESIS porter.
-AR_HUD_SHA256 = "a8cd0f65df971bf00ea1b6c9d9dfe987ba2aedfc2cbf332860ac586fb9b78f89"
-GATE_SHA256 = "348fcce511ef2a6560e94d670aaa917437657dd31592de387d4147d37948551e"
+AR_HUD_SHA256 = "5a0d997354c92e32c09c265cf2c9cb487e0ef6ceaa0c397d35fe9237e8734ffc"
+GATE_SHA256 = "70f359f50cc52db23bdca947969bcc0a3c8c50c7318aaca696d42238d3dd0f98"
 
 JAVA_STUB = """package com.hkmc.cluster;
 public class NavigationCluster {
@@ -231,11 +231,7 @@ public final class ArHudTest {
         if (c.type != 67 || c.barErr != -1) throw new AssertionError("far frame: type " + c.type + " barErr " + c.barErr);
         ArHud.remember(0, new int[] {90}, -90);
         call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
-        if (c.side != 0) throw new AssertionError("roads sent with tbt_sides off: " + c.side);
-        try {
-            Field sides = Gate.class.getDeclaredField("SIDES");
-            sides.setAccessible(true); sides.setBoolean(null, true);
-        } catch (Exception e) { throw new RuntimeException(e); }
+        if (c.side != 0x0810) throw new AssertionError("junction roads not always on: " + Integer.toHexString(c.side));
         ArHud.remember(0, new int[] {-90, 0}, 90);
         call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
         if (c.side != 0x0811) throw new AssertionError("west sideStreets=" + Integer.toHexString(c.side));
@@ -486,6 +482,16 @@ def main():
         print("FAIL DiPO e/v DT accumulation/exit-presence hunk is missing or malformed")
     else:
         print("ok   DiPO accumulates item-10 angles per message and records exit presence")
+    for path in (ROOT / "files/porter/delta/HKMC_DiPO.delta",
+                 ROOT / "files/porter/delta/HKMC_GPM.delta",
+                 ROOT / "files/porter/delta/HKMC_Navi_ExSL.delta"):
+        text = path.read_text(encoding="utf-8")
+        if "tbt_sides" in text or "Lepp/Gate;->sides()Z" in text:
+            failed = True
+            print("FAIL %s still contains the removed tbt_sides option" % path.name)
+            break
+    else:
+        print("ok   no tbt_sides option remains in the deltas")
     return 1 if failed else 0
 
 
