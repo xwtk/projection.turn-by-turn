@@ -237,10 +237,12 @@ through `ArHud.subInfo`, bar-none, direct junction geometry and accumulated
 `DT`. `tbt_round` applies to pass-through/cluster HUD distance, not converted
 turn frames. Trap bar overlay (`epp/Trap`) was later confirmed on the wire:
 119/147 trap wire frames carried nonzero `barGraphLevel` (vs 0/12 before both
-`updateTBTTrapInfoNew` call sites were wrapped). It was removed in 1.4.2:
-the trap frame is shared by every sender, and replaying Navi's cached frame
-with `speedLimit: 0` erased other apps' limits; `TBT_INFO` already carries
-the junction bar.
+`updateTBTTrapInfoNew` call sites were wrapped). The cached replay introduced
+in 1.4.0 was removed in 1.4.2 because it could resend stale speed-limit data
+for the advanced junction display; `Trap` now overlays only the current frame.
+The 2026-12-22 stock-vs-CarPlay drive confirmed the cluster junction bar tracks
+the trap-frame `barGraphLevel`: stock navigation had 113/152 nonzero trap bars
+and a filled bar; CarPlay had 0/68 nonzero trap bars and an unfilled bar.
 
 ## 9. Cluster vs windshield AR HUD (P + I)
 

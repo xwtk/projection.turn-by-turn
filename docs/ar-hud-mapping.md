@@ -286,17 +286,18 @@ varied `20/30/40`. Our `TBT_INFO` frames carried bar values 90 down to 10.
 
 Stock-native capture (section 11) showed native navigation sending nonzero
 trap `barGraphLevel` values matching its turn-frame bar. 1.4.0 wrapped both
-`updateTBTTrapInfo` call sites in `HKMC_Navi_ExSL` with `epp/Trap`.
-
-**Removed in 1.4.2.** The trap frame is one whole state shared by every sender, and
-the cluster keeps the last frame it got. Another app (a speed-limit feeder) sends
-its own trap frames with the road's limit. Navi's cached frame, re-sent every 2 s
-and on each bar change, carried Navi's own `speedLimit: 0`, so the 2026-12-22 drive
-lost the feeder's limit from the 457 m approach until the lease expired. The overlay
-could only keep the limit by merging every sender's frame, which no patched app sees.
-The cluster already draws the junction view's bar from `TBT_INFO` (seen on 1.3.x,
-before the overlay existed), so turn frames carry the bar and trap frames are left
-to whoever sends them.
+`updateTBTTrapInfo` call sites in `HKMC_Navi_ExSL` with `epp/Trap`. The first
+implementation cached and replayed trap frames while the AR bar changed; that
+stale frame also carries the speed limit and advanced-junction warning data, so
+the replay could overwrite current data. 1.4.2 removes the cache and worker:
+`Trap` now only overlays `barGraphLevel` on the native frame as it arrives and
+never replays a frame. Speed limit, advanced-junction data, units and warnings
+always come from the native call. The visible bar source was confirmed on the
+2026-12-22 drive: stock navigation sent 152 trap frames, 113 with nonzero
+`barGraphLevel` (10..90), and EXIF/GPS-matched photos show the cluster junction
+bar filled; Apple CarPlay sent 68 trap frames, all `barGraphLevel: 0`, after the
+overlay removal, and the bar was unfilled. The inline-only overlay is therefore
+kept; `TBT_INFO` carries the AR bar but does not fill the cluster junction bar.
 
 ## 9. 2026-12-21 drive capture
 
@@ -343,7 +344,7 @@ Key observations:
 2. **Side streets**: done, section 6.2; `ArHud.sideStreets` plus the DiPO parser
    accumulation.
 3. **Distance offset**: done (`tbt_offset`, section 12).
-4. **Trap bar**: added in 1.4.0 (`epp/Trap`, section 12), removed in 1.4.2 (section 8).
+4. **Trap bar**: done (`epp/Trap`, section 12).
 5. **Rounding separation**: done; converted turn frames use the stock steps,
    not `tbt_round`.
 
@@ -361,25 +362,28 @@ Captured the same logger path with Kia's built-in navigation guiding, in
 - Native navigation reused the same 16-bit `TBT_TRAP_INFO` frame with nonzero
   `barGraphLevel`, matching the `TBT_INFO` bar at the same approach
   (for example 70 -> 60 -> 50 -> 40 -> 30 -> 20 -> 10). The Apple Maps drive's
-  77 trap frames all had bar 0. The 1.4.2 removal relies on `TBT_INFO` carrying
-  the bar, as the cluster already drew it on 1.3.x before the overlay.
+  77 trap frames all had bar 0, so the overlay is needed when the visible bar
+  comes from the trap frame.
 
 ## 12. 1.4.0 implementation
 
 - `Gate`: `tbt_offset` switch (`Off`, `-50 ft`, `-25 ft`, `+25 ft`, `+50 ft`),
-  `offsetDistance` / `adjustDistance`. Junction-road drawing has no switch and
-  is always on; the 1.4.0 trap-bar lease was removed in 1.4.2.
+  `offsetDistance` / `adjustDistance`, and a 2.5 s freshness bar lease at
+  `/data/nemesis/epp/tbt/bar` (`publishBar` writes a temp file and renames it;
+  `barOverride` reads it). Junction-road drawing has no switch and is always on.
 - `ArHud`: the DiPO-added `e/v.eppRemember(v)` passes the junction type, road
   angles and exit angle to `ArHud.remember` and still calls the stock synthetic
   `v.a(v)` for the maneuver type. `ArHud` uses them for native `TURN`, always
-  applies the junction mask, and applies the configured offset. Turn frames go
-  out as in section 13.
-- `Trap` (1.4.0, Navi only, removed in 1.4.2): wrapped `HKMC_Navi_ExSL`
-  `e/a.d([I)V` and `message/a.i([B)V`, overlaid only `barGraphLevel`, and
-  replayed a cached frame before the 1.4.2 removal. Trap frames now pass
-  untouched.
-- `scripts/post.sh` creates the switches and removes the 1.4.0/1.4.1
-  `/data/nemesis/epp/tbt/bar` lease on upgrade.
+  applies the junction mask, applies the configured offset, and refreshes the bar lease on
+  every phone update. Turn frames go out as in section 13.
+- `Trap` (new, Navi only): wraps `HKMC_Navi_ExSL` `e/a.d([I)V` and
+  `message/a.i([B)V`, overlays only `barGraphLevel` on the native trap frame
+  as it arrives, and restores the caller's object field after the call.
+  It keeps no cache and starts no worker: replaying an old trap frame would
+  resend stale speed-limit and advanced-junction warning data. Speed limit and
+  warning fields always come from the current native call.
+- `scripts/post.sh` creates `/data/nemesis/epp/tbt/bar` owned by uid 1000
+  (system app) mode 0644 so Navi (uid 10019) can read it.
 - `sendHudDist` in DiPO/GPM calls `Gate.adjustDistance`, so the HUD number
   follows the offset/rounding setting. The turn frame uses the offset but the
   stock navigation's steps instead of `tbt_round`.

@@ -22,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 AR_HUD = ROOT / "native/ar/ArHud.java"
 GATE = ROOT / "native/gate/Gate.java"
+TRAP = ROOT / "native/trap/Trap.java"
 DELTAS = {
     "DiPO": (ROOT / "files/porter/delta/HKMC_DiPO.delta",
              "Lcom/daudio/app/dipo/e/u;", "a(Ljava/lang/Integer;Ljava/lang/Object;)V", 1,
@@ -35,8 +36,8 @@ STATIC_CALL = "invoke-static/range {v0 .. v9}, Lepp/ArHud;->update(Lcom/hkmc/clu
 VIRTUAL_CALL_RE = re.compile(r"invoke-virtual/range \{v0 \.\. v9\}, Lcom/hkmc/cluster/NavigationCluster;->updateTBTInfo\(IIFFIIIII\)V")
 
 # Increment when native/ar/ArHud.java or native/gate/Gate.java changes; rebuild both delta N blocks with the NEMESIS porter.
-AR_HUD_SHA256 = "dd6811d9c63d9b3bb909b8ba80b1c5ee021d27395212f572d7906a6dd52cd4ec"
-GATE_SHA256 = "4e195d66c684551fbb0fd6de9d50b7f276a54ed449f072889b6cc4f8a84070cc"
+AR_HUD_SHA256 = "948c52d80cfeccaf7b411be6f5ea57307a3cb65c0d66f713524ab681f0eb8e02"
+GATE_SHA256 = "9d674f45ef6153b757c6ac512240bd347e1e4bd32b9db4710540405bb1881369"
 
 JAVA_STUB = """package com.hkmc.cluster;
 public class NavigationCluster {
@@ -168,6 +169,18 @@ public final class ArHudTest {
         if (c.compass != want || c.compassErr != err)
             throw new AssertionError(why + ": compass " + c.compass + " err " + c.compassErr);
     }
+    static void trap() {
+        NavigationCluster n = new NavigationCluster();
+        NavigationCluster.NaviTbtTrapInfo t = new NavigationCluster.NaviTbtTrapInfo();
+        t.speedLimit = 60; t.fixedSpeed = 50; t.mobileSpeed = 70; t.warningZone = 3; t.barGraphLevel = 0;
+        epp.Trap.update(n, t);
+        if (n.trapSpeed != 60 || n.trapFixed != 50 || n.trapMobile != 70 || n.trapWarning != 3
+                || n.trapBar != 0 || t.speedLimit != 60 || t.barGraphLevel != 0)
+            throw new AssertionError("Trap changed speed limit or warning fields");
+        epp.Trap.legacy(n, 50, 70, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 60, 0, 0, 0, 0);
+        if (n.trapSpeed != 60 || n.trapFixed != 50 || n.trapMobile != 70 || n.trapWarning != 3)
+            throw new AssertionError("Trap.legacy changed speed limit or warning fields");
+    }
     public static void main(String[] args) {
         int[][] turns = {
             {65, 13, 0}, {66, 25, 90}, {67, 13, 90}, {68, 13, 135}, {69, 13, 225},
@@ -277,6 +290,7 @@ public final class ArHudTest {
         ArHud.remember(1, new int[] {-90, 0}, 90);
         call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
         if (c.side != 0) throw new AssertionError("roundabout roads: " + c.side);
+        trap();
         System.out.println("ArHudTest ok");
     }
 }
@@ -347,6 +361,7 @@ def run_java_vectors():
         (d / "src/android/util/Log.java").write_text("package android.util; public final class Log { public static int i(String t, String m) { return 0; } }")
         (d / "src/epp/ArHud.java").write_text(AR_HUD.read_text(encoding="utf-8"))
         (d / "src/epp/Gate.java").write_text(GATE.read_text(encoding="utf-8"))
+        (d / "src/epp/Trap.java").write_text(TRAP.read_text(encoding="utf-8"))
         (d / "src/ArHudTest.java").write_text(JAVA_TEST)
         srcs = [str(p) for p in (d / "src").rglob("*.java")]
         subprocess.run([javac, "-d", str(d / "cls"), *srcs], check=True)
@@ -428,12 +443,14 @@ def main():
             print("FAIL %s delta method block: %s" % (name, e))
 
     navi = (ROOT / "files/porter/delta/HKMC_Navi_ExSL.delta").read_text(encoding="utf-8")
-    # Trap frames carry the speed limit other apps send; re-sending Navi's cached one blanked it (1.4.0/1.4.1).
-    if "Lepp/Trap" in navi or "barOverride" in navi or "publishBar" in navi:
+    if ("N Lepp/Trap; epp/Trap.smali " not in navi
+            or "Lepp/Trap;->update(Lcom/hkmc/cluster/NavigationCluster;Lcom/hkmc/cluster/NavigationCluster$NaviTbtTrapInfo;)V" not in navi
+            or "Lepp/Trap;->legacy(Lcom/hkmc/cluster/NavigationCluster;IIIIIIIIIIIIIIIII)V" not in navi
+            or "N Lepp/Trap$1;" in navi or "trapLoop()V" in navi or "lastSentAt" in navi):
         failed = True
-        print("FAIL Navi delta touches trap frames; they carry other apps' speed limits")
+        print("FAIL Navi trap overlay wrapper is missing or still caches/replays trap frames")
     else:
-        print("ok   Navi leaves trap frames alone")
+        print("ok   Navi overlays native trap frames without caching or replaying")
 
     if len(blocks) == 2 and blocks["DiPO"] != blocks["GPM"]:
         failed = True
