@@ -125,7 +125,7 @@ Constants: `GUIDE_METERS = 457f`; `scale = clamp(1..9, (int)(meters * 10 / 457))
 | 82 (`0x52`) | 18 `EXIT_LEFT` | 270° | exit left |
 | 173 (`0xAD`) | 25 `FORK_2` | 90° | fork right |
 | 174 (`0xAE`) | 25 `FORK_2` | 270° | fork left |
-| 86 (`0x56`) | 44 `OVERPASS_LEFT` | 270° | ramp/change-highway; native RG34→0x56 maps to 44 @270 (inference; parked test pending) |
+| 86 (`0x56`) | 13 `TURN` | 0° | ramp/change-highway; `0x56` Into_Overpass_C schedule; older AR HUD animates TURN 13, not 43/44 (inference; parked test pending) |
 | 96/97/99/100/102/104/105/107 | 32 `EXIT_ROUNDABOUT_TRS_RIGHT` | 0/45/90/135/180/225/270/315° | CCW/RHT roundabout exits |
 | 192/193/195/196/198/200/201/203 | 33 `EXIT_ROUNDABOUT_TRS_LEFT` | 0/45/90/135/180/225/270/315° | CW/LHT roundabout exits |
 
@@ -541,3 +541,42 @@ different, fixed navi key/IV.
   of `HandleDuplicatedLink`, and the vertex-path `RGUGetDiffAngle` call. Live
   parked tests (side masks, overpass/low-type alternatives, arrival) remain
   pending: ADB had no device during this pass.
+
+## 16. Upstream HUD/cluster protocol survey (2026-12-22)
+
+Independent answers from disassembled Ioniq 6 RG3 AR-HUD module firmware and
+OV1 cluster firmware, plus bench results on Ioniq 5/EV6/Creta Electric. Keep
+the platform split; do not apply the older-Gen5W animation rule to RG3 HUD.
+
+- **Gen5W head-unit `TBT_INFO` matches our layout.** 8 bytes big-endian:
+  displayType, sideStreet BE16, direction = angle / 7.5 (0..47), distance
+  BE16, byte 6 = scale low nibble / combi high nibble, byte 7 = barLevel high
+  nibble / tenths low nibble. `barLevel` is 0..10; 0xF = error -1, 0xE = blank
+  -2; direction is unsigned; 0x00/0x01 clear; 0xFF/0xFFFF invalid; distance 0
+  is valid. Our `ArHud` field order matches; it sends bar 10..90 from captures.
+- **Ioniq 6 RG3 HUD is a different input.** It consumes 8-byte little-endian
+  `CAN_HU_CLU_PE_02` (scale low nibble, combi high, no bar; direction
+  22.5° steps). Native and projection DisplayTypes render the same static
+  schematic art; AR content is `CAN_HU_CLU_PE_14` road/second-direction IDs
+  looked up in a fixed 396-entry texture/object table. There is no HUD-side
+  457 m window and no native-type AR animation; only 0x09/0x0A spinner and
+  0x02 direction/flag are special. `ArHud` native-type conversion therefore
+  targets the older Gen5W AR HUD bench rules, not the RG3/ccNC PE_14 path.
+- **Enum and projection names.** Native enum includes `0x2F Schematic_Diagram`.
+  Projection names: `0x56 Into_Overpass_C` (the ramp/on-ramp icon; schematic
+  here), `0xAC-0xAE MainRoad_Entrance C/R/L`, `0x70-0x72 Dest`, `0x73+`
+  waypoint families, `0xB0-0xB8` Ferry/Tunnel/Toll/IC/JC/SA/PA/Coin_Toll.
+  `0x40 No_Direction` draws a spinner on the cluster.
+- **Bench confirmations.** Older Gen5W AR animates only native TURN
+  (0x0D), EXIT_R/L (0x11/0x12), FORK_2 (0x19), U_TURN (0x1F) and roundabout
+  exits (0x20/0x21); sideStreet 0 gives a clean AR arrow while 0xFFFF draws
+  roads in all directions; 0x70-0x75 destination icons show no bar.
+  OVERPASS_RIGHT/LEFT (0x2B/0x2C) is schematic, not an AR animated type, so
+  projection icon 86 (0x56) maps to TURN 13 @0 rather than 43/44.
+- **Masks/lanes/views.** sideStreet is the 16-bit 22.5°/23° sector mask with
+  the approach slot omitted; combiSideStreet 0..4 selects combined glyph art.
+  RG3 lane guidance is the 81-byte 0xF1 multi-frame group (lanes 1..57 arrow
+  codes, 2-bit possibility fields), road names use 0xF0/0xF2 CAN-TP, and RG3
+  junction imagery is pre-baked texture/GL Studio (OV1 cluster instead takes
+  H.264 junction/AR video over Ethernet AVB). All injection must be bench or
+  stationary service mode only.

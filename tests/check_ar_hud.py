@@ -35,7 +35,7 @@ STATIC_CALL = "invoke-static/range {v0 .. v9}, Lepp/ArHud;->update(Lcom/hkmc/clu
 VIRTUAL_CALL_RE = re.compile(r"invoke-virtual/range \{v0 \.\. v9\}, Lcom/hkmc/cluster/NavigationCluster;->updateTBTInfo\(IIFFIIIII\)V")
 
 # Increment when native/ar/ArHud.java or native/gate/Gate.java changes; rebuild both delta N blocks with the NEMESIS porter.
-AR_HUD_SHA256 = "93233d9751c1f42d0d593d7561f86d6c339394ff4e5a935956cd708830c69926"
+AR_HUD_SHA256 = "a8cd0f65df971bf00ea1b6c9d9dfe987ba2aedfc2cbf332860ac586fb9b78f89"
 GATE_SHA256 = "348fcce511ef2a6560e94d670aaa917437657dd31592de387d4147d37948551e"
 
 JAVA_STUB = """package com.hkmc.cluster;
@@ -163,7 +163,7 @@ public final class ArHudTest {
             {82, 18, 270}, {173, 25, 90}, {174, 25, 270}, {144, 13, 45}, {145, 13, 315},
         };
         for (int[] t : turns) converted(t[0], t[1], t[2], 100f, 0, 100f);
-        converted(86, 44, 270, 100f, 0, 100f);
+        converted(86, 13, 0, 100f, 0, 100f);
         int[][] rounds = {
             {96, 32, 0}, {97, 32, 45}, {99, 32, 90}, {100, 32, 135},
             {102, 32, 180}, {104, 32, 225}, {105, 32, 270}, {107, 32, 315},
@@ -238,7 +238,7 @@ public final class ArHudTest {
         call(71, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
         if (c.side != 0x4010) throw new AssertionError("left slight exit0 normalization=" + Integer.toHexString(c.side));
         call(86, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
-        if (c.type != 44 || c.side != 0) throw new AssertionError("overpass side mask=" + c.type + "/" + Integer.toHexString(c.side));
+        if (c.type != 13 || c.side != 0x0011) throw new AssertionError("overpass straight mask=" + c.type + "/" + Integer.toHexString(c.side));
         ArHud.remember(0, new int[] {5, 11, 12, 349, 350}, 0, true);
         call(65, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
         if (c.side != 0x4003) throw new AssertionError("native wrap=" + Integer.toHexString(c.side));

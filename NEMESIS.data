@@ -44,7 +44,7 @@ postuninstall=scripts/postun.sh
 ;   icon codes (64 and up) that draw on the cluster and HUD turn list. epp/ArHud.update wraps NavigationCluster.
 ;   updateTBTInfo in DiPO e/u.a and GPM GpmNaviTBTManager.updateTBTInfo: within 457 m a supported projection icon
 ;   becomes the native type (TURN 13 with its 45-degree angle, U_TURN 31, EXIT_RIGHT/LEFT 17/18, FORK_2 25,
-;   OVERPASS_LEFT 44 for the ramp/change-highway icon 86, roundabouts 32/33) with the car's 90..10 distance bar;
+;   TURN 13 straight for the 0x56 Into_Overpass_C/ramp icon 86, roundabouts 32/33) with the car's 90..10 distance bar;
 ;   everything else passes through. CarPlay junction angles (e/v DT/DU, handed over by e/v.eppRemember; eppHasExit
 ;   distinguishes a real 0 exit) become the 16-bit sideStreet road bits for non-roundabout converted arrows using the
 ;   stock CorrectMainAngle + SetSideStreetBit rules; e/v resets DT at the first item 10 of each message and

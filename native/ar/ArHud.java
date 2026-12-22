@@ -155,7 +155,7 @@ public final class ArHud {
             case 82: type = 18; angle = 270; break;
             case 173: type = 25; angle = 90; break;
             case 174: type = 25; angle = 270; break;
-            case 86: type = 44; angle = 270; break; // native RG34 -> 0x56 maps to OVERPASS_LEFT 44 @270; parked check
+            case 86: type = 13; angle = 0; break; // Into_Overpass_C 0x56; older AR HUD animates TURN 13; parked check
             default:
                 int base = icon >= 192 && icon <= 203 ? icon - 96 : icon;
                 switch (base) {

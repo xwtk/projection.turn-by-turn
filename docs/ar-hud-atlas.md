@@ -98,12 +98,19 @@ adb shell service call com.hkmc.micom.cluster 19 \
 | `14` | EXIT_RIGHT_COMBI_2 | `2C` | OVERPASS_LEFT |
 | `15` | EXIT_LEFT_COMBI_1 | `2D` | UNDERPASS_RIGHT |
 | `16` | EXIT_LEFT_COMBI_2 | `2E` | UNDERPASS_LEFT |
-| `17` | SERVICE_ROAD_RIGHT | | |
+| `17` | SERVICE_ROAD_RIGHT | `2F` | SCHEMATIC_DIAGRAM |
 
 Projection icon → native conversion is in [`ar-hud-mapping.md` §4](ar-hud-mapping.md#4-projection-icon---native-ar-type).
-`ArHud.kind()` maps icons 65–73, 81/82, 86 (inferred `OVERPASS_LEFT` 44 @270),
-173/174 and roundabout icons 96–107 / 192–203; icons 112–117 (arrival), 172 and
-176 pass through untouched.
+`ArHud.kind()` maps icons 65–73, 81/82, 86 (inferred `TURN` 13 @0;
+parked test pending), 173/174 and roundabout icons 96–107 / 192–203;
+icons 112–117 (arrival), 172 and 176 pass through untouched.
+
+Scope note (upstream survey, 2026-12-22): on the **Ioniq 6 RG3 HUD** the
+projection/native `DisplayType` codes share one static schematic pipeline,
+and AR road animation comes from separate `PE_14` road/direction IDs against a
+396-entry pre-rendered table. The "native types animate near 457 m" rule is
+bench-verified for the **older Gen5W-era AR HUD** and remains the basis of
+`ArHud`; see `ar-hud-mapping.md` §16.
 
 ## 4. Arrow codes and roundabouts (W)
 
@@ -331,9 +338,10 @@ Lane arrows are numeric/MCU-drawn icon codes, not bitmaps or the AR chevrons.
 
 1. **Gradual turns / diagonal chevrons**: arrow codes include 22.5° and 337.5°
    gentle bends; `ArHud.kind()` still uses 45° buckets. Icon 86
-   (ramp/change-highway) now maps to inferred `OVERPASS_LEFT` 44 @270 (parked
-   test pending). Map `mDisplayType`, `mManeuverType`, exit angle and our sent
-   `direction` for highway exits and a non-merge left turn.
+   (ramp/change-highway) now maps to inferred `TURN` 13 @0 (parked test
+   pending; older AR HUD animates TURN/EXIT/FORK_2/U_TURN/roundabout exits, not
+   overpass 43/44). Map `mDisplayType`, `mManeuverType`, exit angle and our
+   sent `direction` for highway exits and a non-merge left turn.
 2. **Gradual chevron growth**: compare first native `TURN` frame (distance, bar,
    type) and every step against Kia; check whether a prepare type or earlier
    native conversion is needed.
