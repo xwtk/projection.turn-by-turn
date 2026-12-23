@@ -36,7 +36,7 @@ VIRTUAL_CALL_RE = re.compile(r"invoke-virtual/range \{v0 \.\. v9\}, Lcom/hkmc/cl
 
 # Increment when native/ar/ArHud.java or native/gate/Gate.java changes; rebuild both delta N blocks with the NEMESIS porter.
 AR_HUD_SHA256 = "2c9cef62b182050f0ad3d2119f409c6eb1f606d15904128a5b0390d393b41a09"
-GATE_SHA256 = "eae96e6f75a96d78d0da88d247c1c5e57592158080cfa08bf739981c901e4348"
+GATE_SHA256 = "24db94bdc258500475503958a2d8f043a6d24d858e685037bdd487c69ad6ff95"
 
 JAVA_STUB = """package com.hkmc.cluster;
 public class NavigationCluster {
@@ -86,44 +86,34 @@ public final class ArHudTest {
             throw new AssertionError("pass-through changed icon " + icon);
         }
     }
-    static void setStep(int step) throws Exception {
-        Field f = Gate.class.getDeclaredField("ROUND_STEP");
-        f.setAccessible(true);
-        f.setInt(null, step);
-    }
     static void same(float got, float want, String why) {
         if (Float.compare(got, want) != 0) throw new AssertionError(why + ": got " + got + " want " + want);
     }
-    static void approx(float got, float want, String why) {
-        if (Math.abs(got - want) > 0.001f) throw new AssertionError(why + ": got " + got + " want " + want);
-    }
-    /** tbt_round, on a frame that keeps its icon: native turn frames use the stock navigation's steps instead. */
-    static void rounding() throws Exception {
-        setStep(0);
-        call(64, 65535, 12.5f, 123f, 0, 7, 0, 32, -2);
-        same(c.distance, 123f, "off");
-        setStep(5);
+    /** Feet and metres go to the nearest 5 on a frame that keeps its icon; native turn frames use the stock navigation's steps. */
+    static void rounding() {
         call(64, 65535, 12.5f, 123f, 0, 7, 0, 32, -2);
         same(c.distance, 125f, "metres nearest 5");
         call(64, 65535, 12.5f, 116f, 0, 7, 3, 32, -2);
         same(c.distance, 115f, "feet nearest 5");
-        setStep(10);
-        call(64, 65535, 12.5f, 116f, 0, 7, 0, 32, -2);
-        same(c.distance, 120f, "metres 116 nearest 10");
+        call(64, 65535, 12.5f, 2.4f, 0, 7, 0, 32, -2);
+        same(c.distance, 0f, "below half a step");
+        call(64, 65535, 12.5f, 2.5f, 0, 7, 0, 32, -2);
+        same(c.distance, 5f, "half a step goes up");
+        call(67, 65535, 12.5f, 457.1f, 0, 7, 0, 32, -2);
+        same(c.distance, 455f, "a turn icon outside the turn window");
+        if (c.type != 67) throw new AssertionError("457.1 m converted");
         call(67, 65535, 12.5f, 446f, 0, 7, 3, 32, -2);
         same(c.distance, 400f, "rounding does not leak into turn steps");
         call(64, 65535, 12.5f, 0.4f, 0, 7, 1, 32, -2);
         same(c.distance, 0.4f, "km untouched");
         call(64, 65535, 12.5f, 300f, 0, 7, 4, 32, -2);
         same(c.distance, 300f, "yards untouched");
-        setStep(5);
         call(67, 65535, 12.5f, 123f, -1, 7, 0, 32, -2);
         same(c.distance, 123f, "distance error untouched");
         call(67, 65535, 12.5f, Float.NaN, 0, 7, 0, 32, -2);
         if (!Float.isNaN(c.distance)) throw new AssertionError("NaN changed");
         call(67, 65535, 12.5f, -1f, 0, 7, 0, 32, -2);
         same(c.distance, -1f, "negative untouched");
-        setStep(0);
     }
     /** Metres on the wire: the cluster service cuts the tenths off (ClusterService$NaviCluster.updateTBTInfo). */
     static float wireMeters() {
@@ -180,20 +170,19 @@ public final class ArHudTest {
         for (int icon : new int[] {64, 86, 98, 103, 106, 112, 113, 114, 176, 13, 2}) {
             passed(icon, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
         }
-        passed(67, 65535, 12.5f, 457.1f, 0, 7, 0, 32, -2);
         passed(67, 1, 2f, 500f, 0, 7, 1, 32, -2);
         passed(67, 65535, 12.5f, 100f, -1, 7, 0, 32, -2);
         passed(67, 65535, 12.5f, Float.NaN, 0, 7, 0, 32, -2);
         passed(67, 65535, 12.5f, Float.POSITIVE_INFINITY, 0, 7, 0, 32, -2);
         passed(67, 65535, 12.5f, -1f, 0, 7, 0, 32, -2);
         passed(67, 65535, 12.5f, 100f, 0, 7, 5, 32, -2);
+        rounding();
         try {
-            rounding();
             Field off = Gate.class.getDeclaredField("OFFSET_M");
             off.setAccessible(true);
             off.setFloat(null, -15.24f);
             call(64, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
-            approx(c.distance, 84.76f, "offset -50 ft");
+            same(c.distance, 85f, "offset -50 ft, then the nearest 5");
             call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
             same(c.distance, 80f, "offset on a turn frame");
             off.setFloat(null, 0f);
@@ -383,6 +372,11 @@ def main():
         if gblock is None or ".method public static roundDistance(FI)F" not in gblock:
             failed = True
             print("FAIL %s delta has no Lepp/Gate roundDistance" % name)
+        elif ('"tbt_round"' in gblock or "ROUND_STEP" in gblock
+              or not re.search(r"\.method public static roundDistance\(FI\)F(?:(?!\.end method).)*# 5\.0f\n"
+                               r"(?:(?!\.end method).)*mul-float", gblock, re.S)):
+            failed = True
+            print("FAIL %s Lepp/Gate does not always round to the nearest 5" % name)
         else:
             gate_blocks[name] = gblock
         try:
@@ -425,10 +419,10 @@ def main():
         print("FAIL DiPO and GPM Lepp/ArHud blocks differ")
     elif len(blocks) == 2:
         print("ok   DiPO and GPM Lepp/ArHud blocks match")
-    if gate_blocks["DiPO"] != gate_blocks["GPM"]:
+    if len(gate_blocks) == 2 and gate_blocks["DiPO"] != gate_blocks["GPM"]:
         failed = True
         print("FAIL DiPO and GPM Lepp/Gate blocks differ")
-    else:
+    elif len(gate_blocks) == 2:
         print("ok   DiPO and GPM Lepp/Gate blocks match")
     dipo = (ROOT / "files/porter/delta/HKMC_DiPO.delta").read_text(encoding="utf-8")
     try:
