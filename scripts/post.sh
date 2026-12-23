@@ -9,7 +9,7 @@ chmod 755 /data/nemesis $D $D/switches
 # 1.4.0/1.4.1's trap-bar lease: its overlay blanked other apps' speed limits and is gone
 rm -f $D/tbt/bar $D/tbt/bar.tmp
 rmdir $D/tbt 2>/dev/null
-# 1.3.6 to 1.4.3's rounding switch: distances are always rounded to the nearest 5 now
+# The rounding switch versions before 1.4.6 had: turn distances always round to the nearest 5 now
 rm -f $D/switches/tbt_round
 # addsw <key> <text>
 addsw() {

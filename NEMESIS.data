@@ -11,7 +11,7 @@ detailed-desc="Turn-by-Turn Navigation Projection:
 - Optional -50/-25/+25/+50 ft turn distance offset
 - From CarPlay and Android Auto navigation
 Needs Wireless CarPlay and Improved Android Auto."
-changelog="Shown feet and metres are always rounded to the nearest 5"
+changelog="Turn distances in feet and metres round to the nearest 5"
 os=any
 models=any
 depends=usb-handler@>=1.17.2,projection.carplay-aa@>=1.0.0,!enhanced.projection@<=3.99

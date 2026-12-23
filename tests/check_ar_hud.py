@@ -333,6 +333,11 @@ def main():
         if gblock is None or ".method public static roundDistance(FI)F" not in gblock:
             failed = True
             print("FAIL %s delta has no Lepp/Gate roundDistance" % name)
+        elif ('"tbt_round"' in gblock or "ROUND_STEP" in gblock
+              or not re.search(r"\.method public static roundDistance\(FI\)F(?:(?!\.end method).)*# 5\.0f\n"
+                               r"(?:(?!\.end method).)*mul-float", gblock, re.S)):
+            failed = True
+            print("FAIL %s Lepp/Gate does not always round to the nearest 5" % name)
         else:
             gate_blocks[name] = gblock
         try:
@@ -375,10 +380,10 @@ def main():
         print("FAIL DiPO and GPM Lepp/ArHud blocks differ")
     elif len(blocks) == 2:
         print("ok   DiPO and GPM Lepp/ArHud blocks match")
-    if gate_blocks["DiPO"] != gate_blocks["GPM"]:
+    if len(gate_blocks) == 2 and gate_blocks["DiPO"] != gate_blocks["GPM"]:
         failed = True
         print("FAIL DiPO and GPM Lepp/Gate blocks differ")
-    else:
+    elif len(gate_blocks) == 2:
         print("ok   DiPO and GPM Lepp/Gate blocks match")
     dipo = (ROOT / "files/porter/delta/HKMC_DiPO.delta").read_text(encoding="utf-8")
     if ("K a(IILjava/lang/Object;)V" not in dipo or "if-eqz v2, :new_only" not in dipo
