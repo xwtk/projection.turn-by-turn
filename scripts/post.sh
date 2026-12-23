@@ -6,6 +6,8 @@ D=/data/nemesis/epp
 umask 022
 mkdir -p $D/switches || exit 1
 chmod 755 /data/nemesis $D $D/switches
+# junction roads are always drawn since 1.4.5
+rm -f $D/switches/tbt_sides
 # 1.4.0/1.4.1's trap-bar lease: its overlay blanked other apps' speed limits and is gone
 rm -f $D/tbt/bar $D/tbt/bar.tmp
 rmdir $D/tbt 2>/dev/null
@@ -43,12 +45,6 @@ addsw tbt_offset "name=Turn Distance Offset
 summary=Shift the cluster and HUD turn distance earlier or later by 25 or 50 feet without changing the phone's route.
 default=0
 choices=Off|-50 ft|-25 ft|+25 ft|+50 ft
-package=projection.turn-by-turn
-applies=restart" || exit 1
-addsw tbt_sides "name=Draw Junction Roads
-summary=Draw the junction roads CarPlay supplied around the turn arrow. Experimental; needs a visual check on this car.
-default=0
-choices=Off|On
 package=projection.turn-by-turn
 applies=restart" || exit 1
 exit 0

@@ -4,14 +4,14 @@ id=projection.turn-by-turn
 name=Turn-by-Turn Navigation Projection
 favicon=files/icon.png
 type=application
-package-version=1.4.4
+package-version=1.4.5
 short-desc="CarPlay and Android Auto directions on the cluster and HUD."
 detailed-desc="Turn-by-Turn Navigation Projection:
 - Turn, distance, lanes and arrival on cluster and HUD
 - Optional rounding and -50/-25/+25/+50 ft turn distance offset
 - From CarPlay and Android Auto navigation
 Needs Wireless CarPlay and Improved Android Auto."
-changelog="The distance bar near a turn fills again next to speed signs"
+changelog="CarPlay junction roads, lean/keep as a fork, Korean V040"
 os=any
 models=any
 depends=usb-handler@>=1.17.2,projection.carplay-aa@>=1.0.0,!enhanced.projection@<=3.99
@@ -43,10 +43,11 @@ postuninstall=scripts/postun.sh
 ; AR HUD (#10): the car's AR HUD animates native Navigation.DisplayType values near a maneuver, not the projection
 ;   icon codes (64 and up) that draw on the cluster and HUD turn list. epp/ArHud.update wraps NavigationCluster.
 ;   updateTBTInfo in DiPO e/u.a and GPM GpmNaviTBTManager.updateTBTInfo: within 457 m a supported projection icon
-;   becomes the native type (TURN 13 with its 45-degree angle, U_TURN 31, EXIT_RIGHT/LEFT 17/18, FORK_2 25,
-;   roundabouts 32/33) with the car's 90..10 distance bar; everything else passes through. CarPlay junction angles
-;   (e/v DT/DU, handed over by e/v.eppRemember) become the 16-bit sideStreet road bits for TURN; tbt_offset shifts the
-;   shown distance. Turn frames use the stock navigation's distance steps and go out only when they change, and
+;   becomes the native type (TURN 13 with its 45-degree angle, U_TURN 31, EXIT_RIGHT/LEFT 17/18, FORK_2 25 for forks
+;   and lean/keep, roundabouts 32/33) with the car's 90..10 distance bar; everything else passes through. CarPlay junction angles
+;   (e/v DT/DU, handed over by e/v.eppRemember; eppHasExit tells a 0-degree exit from none) become the 16-bit sideStreet
+;   road bits for TURN, by the stock CorrectMainAngle and SetSideStreetBit rules; e/v starts DT again with each message.
+;   tbt_offset shifts the shown distance. Turn frames use the stock navigation's distance steps and go out only when they change, and
 ;   ArHud.subInfo wraps updateTBTSubInfo to carry the turn's angle, as the stock navigation does.
 ;   The HUD turn list (updateTPTurnListNew) keeps the projection icons. ArHud.smali is ArHud.java built as Gate's is.
 ;   Trap frames (1.4.2): 1.4.0/1.4.1's epp/Trap re-sent Navi's cached trap frame with the turn bar, which blanked the

@@ -10,8 +10,7 @@ import java.io.FileReader;
  * tbt_units=1|2 shows distances in kilometres or miles whatever the car's unit setting says (0 or missing: the car's),
  * tbt_roundabouts=1|2 draws Android Auto roundabouts anticlockwise or clockwise (0 or missing: the car's region),
  * tbt_round=1|2 rounds shown metre/feet distances to the nearest 5 or 10 metres/feet (0 or missing: off),
- * tbt_offset=1..4 shifts shown turn distances by -50, -25, +25 or +50 feet (0 or missing: off),
- * and tbt_sides=1 draws the junction roads CarPlay supplied around TURN arrows (0 or missing: off).
+ * tbt_offset=1..4 shifts shown turn distances by -50, -25, +25 or +50 feet (0 or missing: off).
  */
 public final class Gate {
     private static final boolean TBT = !"0".equals(read("tbt"));
@@ -19,7 +18,6 @@ public final class Gate {
     private static final String ROUND = read("tbt_roundabouts");
     private static int ROUND_STEP = roundStep(read("tbt_round"));
     private static float OFFSET_M = offsetStep(read("tbt_offset"));
-    private static boolean SIDES = "1".equals(read("tbt_sides"));
 
     private Gate() {}
 
@@ -41,11 +39,6 @@ public final class Gate {
     /** USMManager.getDistanceSpeedUnit()'s answer (0 km, 1 miles, anything else unknown), after the EPP app's choice */
     public static int units(int car) {
         return UNITS < 0 ? car : UNITS;
-    }
-
-    /** Whether CarPlay junction roads are drawn around native TURN arrows (tbt_sides=1). */
-    public static boolean sides() {
-        return SIDES;
     }
 
     /**

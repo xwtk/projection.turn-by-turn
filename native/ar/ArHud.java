@@ -11,7 +11,7 @@ import java.util.Arrays;
  *
  * The car's AR HUD only animates the cluster's native Navigation.DisplayType values near a maneuver; projection
  * icon codes (64 and up) draw on the cluster and HUD turn list only. update() wraps NavigationCluster.updateTBTInfo:
- * within 457 m a supported projection icon becomes the native type with its 45-degree angle, the junction roads
+ * within 457 m a supported projection icon becomes the native type with its direction, the junction roads
  * CarPlay supplied (sideStreet), the configured distance offset and the car's distance bar. Callers gate tbt().
  *
  * The frames follow the stock navigation's (docs/ar-hud-mapping.md section 13): its distance steps, a turn frame only
@@ -21,7 +21,13 @@ import java.util.Arrays;
 public final class ArHud {
     private static final float GUIDE_METERS = 457f;
 
+    /** Native side-street sectors, after the 180-degree hole; bit = index + 1. */
+    private static final int[] SECTOR_LOW = {12, 34, 57, 79, 102, 124, 147, 192, 214, 237, 259, 282, 304, 327};
+    private static final int[] SECTOR_HIGH = {34, 57, 79, 102, 124, 147, 169, 214, 237, 259, 282, 304, 327, 349};
+    private static final int[] SECTOR_CENTER = {22, 45, 67, 90, 112, 135, 157, 202, 225, 247, 270, 292, 315, 337};
+
     private static int junction, exit;
+    private static boolean exitPresent;
     private static int[] roads;
 
     /** The last native turn frame; turnOn is the cluster it went to, null while no native turn is shown. */
@@ -33,12 +39,19 @@ public final class ArHud {
 
     /**
      * The current iAP2 maneuver, from DiPO's e/v.eppRemember: junction type, the other roads' angles, exit angle.
-     * The DiPO parser accumulates all item-10 angles for the maneuver before this is called.
+     * The DiPO parser accumulates all item-10 angles for one maneuver update before this is called. This overload
+     * treats a nonzero exit angle as present; the parser's explicit flag uses the four-argument form.
      */
     public static synchronized void remember(int junctionType, int[] roadAngles, int exitAngle) {
+        remember(junctionType, roadAngles, exitAngle, exitAngle != 0);
+    }
+
+    /** Same, with hasExit distinguishing a real 0-degree exit from an absent item 11. Copies roadAngles. */
+    public static synchronized void remember(int junctionType, int[] roadAngles, int exitAngle, boolean hasExit) {
         junction = junctionType;
-        roads = roadAngles;
+        roads = roadAngles == null ? null : roadAngles.clone();
         exit = exitAngle;
+        exitPresent = hasExit;
     }
 
     public static synchronized void update(NavigationCluster cluster, int type, int sideStreet, float direction,
@@ -55,16 +68,17 @@ public final class ArHud {
         }
         int nativeType = kind >> 16;
         int angle = (kind >> 4) & 0x1ff;
-        int side = nativeType == 13 && Gate.sides() ? sideStreets(angle) : 0;
+        // Native MakeSideStreet is called only from SetCaseTurnPoint's TURN types (13/16) and SetCaseServiceArea
+        // (13); exits, forks, U-turns and roundabouts never build a side-street mask. CarPlay only converts to 13.
+        int side = nativeType == 13 ? sideStreets(angle) : 0;
         int outBar = barFor(distance == 0f ? 0f : Math.max(0f, meters + Gate.offsetMeters()));
         float shown = step(Gate.offsetDistance(distance, unit), unit);
         boolean sameTurn = cluster == turnOn && nativeType == lType && angle == lAngle && side == lSide;
         if (sameTurn && shown == lDistance && unit == lUnit && outBar == lBar && combiSideStreet == lCombi) return;
         if (!sameTurn)
             Log.i("EPP-TBT", "turn icon=0x" + Integer.toHexString(type) + " type=" + nativeType
-                    + " angle=" + angle + " sides=" + Gate.sides()
-                    + " junction=" + junction + " roads=" + Arrays.toString(roads) + " exit=" + exit
-                    + " mask=0x" + Integer.toHexString(side));
+                    + " angle=" + angle + " junction=" + junction + " roads=" + Arrays.toString(roads)
+                    + " exit=" + exit + " exitPresent=" + exitPresent + " mask=0x" + Integer.toHexString(side));
         cluster.updateTBTInfo(nativeType, side, angle, shown, 0, combiSideStreet, unit, outBar, 0);
         turnOn = cluster;
         lType = nativeType;
@@ -126,12 +140,12 @@ public final class ArHud {
         int type, angle;
         switch (icon) {
             case 65: type = 13; angle = 0; break;
-            case 66: case 144: type = 13; angle = 45; break;
+            case 66: case 144: type = 25; angle = 90; break; // lean/keep right: native FORK_2
             case 67: type = 13; angle = 90; break;
             case 68: type = 13; angle = 135; break;
             case 69: type = 13; angle = 225; break;
             case 70: type = 13; angle = 270; break;
-            case 71: case 145: type = 13; angle = 315; break;
+            case 71: case 145: type = 25; angle = 270; break; // lean/keep left: native FORK_2
             case 72: type = 31; angle = 270; break;
             case 73: type = 31; angle = 90; break;
             case 81: type = 17; angle = 90; break;
@@ -156,40 +170,114 @@ public final class ArHud {
         return (type << 16) | (angle << 4);
     }
 
-    /** Exit bit follows the arrow's drawn slot; other roads use their slots, except within 16 degrees of the exit. */
-    private static int sideStreets(int arrowAngle) {
-        if (junction != 0 || (roads == null || roads.length == 0) && exit == 0) return 0;
-        int mask = sideBit(arrowAngle);
-        if (roads != null)
-            for (int road : roads)
-                if (!within16(road, exit)) mask |= sideBit(road);
-        return mask;
-    }
-
-    private static boolean within16(int angle, int exitAngle) {
-        int d = (angle - exitAngle) % 360;
-        if (d > 180) d -= 360;
-        if (d < -180) d += 360;
-        return d > -16 && d < 16;
-    }
-
     /**
-     * Working bit map: normalize to 0..359; ahead bit 0 for 349..11; half-open sectors with alternating 22/23
-     * widths: [12,34) bit 1, [34,57) 2, [57,79) 3, [79,102) 4, [102,124) 5, [124,147) 6, [147,169) 7;
-     * 169..191 omitted (approach); [192,214) 8 ... [327,349) 14.
+     * Native normal side-street path: MakeNormalSideStreet builds [180, exit, otherRoads...], runs
+     * CorrectMainAngle (slot collisions pushed ±22 degrees and the straight/slight exit normalization), then
+     * SetSideStreetBit. CarPlay has no complex-link data, so the normal path is the closest match. Roundabouts
+     * need native rotary exit records and stay 0 via the junction check.
      */
-    private static int sideBit(int angle) {
-        int cw = ((angle % 360) + 360) % 360;
-        if (cw < 12 || cw > 348) return 1;
-        int lo = 12, bit = 1;
-        for (int k = 0; k < 15; k++) {
-            int hi = lo + (k % 2 == 0 ? 22 : 23);
-            if (k != 7) {
-                if (cw >= lo && cw < hi) return 1 << bit;
-                bit++;
+    private static int sideStreets(int arrowAngle) {
+        if (junction != 0) return 0;
+        int roadCount = roads == null ? 0 : Math.min(roads.length, 28);
+        if (roadCount == 0 && !exitPresent) return 0;
+        int count = 2 + roadCount;
+        int[] angles = new int[count];
+        angles[0] = 180;
+        angles[1] = norm(exitPresent ? exit : arrowAngle);
+        for (int i = 0; i < roadCount; i++) angles[2 + i] = norm(roads[i]);
+        correctMainAngle(angles, count, Math.round(arrowAngle / 7.5f));
+        return setSideStreetBit(angles, count);
+    }
+
+    /** Native CorrectMainAngle for RGIconID 0: exit normalization plus ±22 degree same-slot collision pushes. */
+    private static void correctMainAngle(int[] angles, int count, int arrowCode) {
+        int x = angles[1];
+        int mainAdj = 0;
+        if (arrowCode == 0) {
+            if (x >= 11 && x <= 349) {
+                angles[1] = 0;
+                mainAdj = x > 179 ? x - 360 : x;
             }
-            lo = hi;
+        } else if (arrowCode == 6) {
+            if (x <= 22 || x >= 339) angles[1] = 22;
+        } else if (arrowCode == 42) {
+            if (x <= 22 || x >= 339) angles[1] = 338;
         }
-        return 0;
+        int[] owner = new int[SECTOR_LOW.length];
+        Arrays.fill(owner, -1);
+        int[] offset = new int[count];
+        int wrap = -1;
+        int wrapSigned = 0;
+        for (int i = 1; i < count; i++) {
+            x = angles[i];
+            if (x >= 169 && x < 192) continue; // native approach-road hole
+            if (x < 12 || x > 348) {
+                int cur = x > 348 ? x - 360 : x;
+                if (wrap < 0) {
+                    wrap = i;
+                    wrapSigned = cur;
+                } else if (mainAdj != 0) {
+                    angles[i] = x + (mainAdj > 0 ? -22 : 22);
+                } else if (cur > wrapSigned) {
+                    angles[i] = x + 22;
+                } else if (cur < wrapSigned) {
+                    angles[i] = x - 22;
+                }
+                continue;
+            }
+            int k = sectorIndex(x);
+            if (k < 0) continue;
+            int center = SECTOR_CENTER[k];
+            if (owner[k] < 0) {
+                owner[k] = i;
+                offset[i] = x - center;
+            } else {
+                int j = owner[k];
+                int curOff = x - center;
+                int storedOff = offset[j];
+                if (Math.abs(curOff) < Math.abs(storedOff))
+                    angles[j] = storedOff > 0 ? angles[j] + 22 : angles[j] - 22;
+                else
+                    angles[i] = curOff > 0 ? angles[i] + 22 : angles[i] - 22;
+            }
+        }
+        for (int i = 0; i < count; i++) {
+            if (angles[i] < 0) angles[i] += 360;
+            else if (angles[i] > 360) angles[i] -= 360;
+        }
+    }
+
+    /** Native SetSideStreetBit with exit index 1 and angles[0]=180. */
+    private static int setSideStreetBit(int[] angles, int count) {
+        if (count == 0) return 0;
+        int mask = 0;
+        int loSpecial = 348 - angles[0];
+        int hiSpecial = angles[0] + 12;
+        for (int i = 1; i < count; i++) {
+            int x = angles[i];
+            if (x < 12 || x > 348) {
+                mask |= 1;
+                continue;
+            }
+            if (x >= loSpecial && x <= hiSpecial) {
+                if (i == 1) mask |= x <= 179 ? 0x80 : 0x100;
+                continue;
+            }
+            int k = sectorIndex(x);
+            if (k >= 0) mask |= 1 << (k + 1);
+        }
+        return mask & 0xffff;
+    }
+
+    /** 0..13 after the 180-degree hole; -1 for [169,192). */
+    private static int sectorIndex(int angle) {
+        for (int k = 0; k < SECTOR_LOW.length; k++)
+            if (angle >= SECTOR_LOW[k] && angle < SECTOR_HIGH[k]) return k;
+        return -1;
+    }
+
+    private static int norm(int angle) {
+        int a = angle % 360;
+        return a < 0 ? a + 360 : a;
     }
 }
