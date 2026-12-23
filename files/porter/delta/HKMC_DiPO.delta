@@ -1054,7 +1054,7 @@ A hudIcon(I)I 51
     :hi_keep
     return p0
 .end method
-A hudName(Lcom/daudio/app/dipo/e/v;)Ljava/lang/String; 45
+A hudName(Lcom/daudio/app/dipo/e/v;)Ljava/lang/String; 57
 .method private static hudName(Lcom/daudio/app/dipo/e/v;)Ljava/lang/String;
     .registers 4
 
@@ -1062,7 +1062,19 @@ A hudName(Lcom/daudio/app/dipo/e/v;)Ljava/lang/String; 45
 
     move-result v0
 
+    const/16 v1, 0x8
+
+    if-eq v0, v1, :hn_text
+
     const/16 v1, 0x9
+
+    if-eq v0, v1, :hn_text
+
+    const/16 v1, 0x16
+
+    if-eq v0, v1, :hn_text
+
+    const/16 v1, 0x17
 
     if-eq v0, v1, :hn_text
 

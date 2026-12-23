@@ -4,14 +4,14 @@ id=projection.turn-by-turn
 name=Turn-by-Turn Navigation Projection
 favicon=files/icon.png
 type=application
-package-version=1.4.5
+package-version=1.4.6
 short-desc="CarPlay and Android Auto directions on the cluster and HUD."
 detailed-desc="Turn-by-Turn Navigation Projection:
 - Turn, distance, lanes and arrival on cluster and HUD
 - Optional -50/-25/+25/+50 ft turn distance offset
 - From CarPlay and Android Auto navigation
 Needs Wireless CarPlay and Improved Android Auto."
-changelog="CarPlay junction roads, distances to the nearest 5, Korean V040"
+changelog="Highway exits show the exit number when the phone sends it"
 os=any
 models=any
 depends=usb-handler@>=1.17.2,projection.carplay-aa@>=1.0.0,!enhanced.projection@<=3.99
@@ -38,6 +38,8 @@ postuninstall=scripts/postun.sh
 ;   0x56, the on-ramp arrow, as type 9 / 0x09 does. Types 52/53 (0x34/0x35, sided) keep 0x47/0x42.
 ; Merge text: Google Maps on CarPlay sends the instruction in mManeuverDescription (e/v.DL); Apple Maps may send only
 ;   the road. sendHud now uses DL for on-ramp/change-highway (9, 51, 52, 53) when non-empty, else e/v.e() (DN).
+;   Off-ramps (8, 22, 23) too since 1.4.6: Google Maps puts the exit number there ("36 Trans Canada Hwy 1 / ..."). Apple
+;   Maps sent no number there; it has iAP2 ExitInfo (0x5202 item 13) for that, which stock DiPO does not read (#22).
 ; The table is only in DiPO: Navi_ExSL and Iap2ServerApp have no maneuver map; GPM maps Android Auto turn events to
 ;   its own 0x70-0x75 codes and feeds DiPO.
 ; AR HUD (#10): the car's AR HUD animates native Navigation.DisplayType values near a maneuver, not the projection
