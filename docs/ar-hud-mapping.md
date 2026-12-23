@@ -92,13 +92,15 @@ Wire argument order (`NavigationCluster.updateTBTInfo`):
 
 `epp/ArHud.update`:
 
-- pass-through uses `shown = Gate.adjustDistance(distance, unit)` (offset + `tbt_round`)
+- pass-through uses `shown = Gate.adjustDistance(distance, unit)` (offset, then
+  feet/metres to the nearest 5; a switch, `tbt_round`, until 1.4.5)
 - converts only when `type >= 64`, `distanceError == 0`, valid unit, and
   `0 <= meters <= 457`
 - on conversion sends `type = native DisplayType`, `sideStreet` from
-  `sideStreets(angle)` when `tbt_sides=1` (0 otherwise; section 6.2),
+  `sideStreets(angle)` for native TURN 13 (0 for exits, forks, U-turns and
+  roundabouts; section 6.2),
   `direction` = 45° bucket, `distance = step(Gate.offsetDistance(distance, unit), unit)`
-  (no `tbt_round`; section 13), `distanceError = 0`, `combiSideStreet` original,
+  (not the nearest 5; section 13), `distanceError = 0`, `combiSideStreet` original,
   `unit` original, `bar = scale * 10`, `barError = 0`; frames go out only when
   changed, and `updateTBTSubInfo` carries the angle while a turn is shown
 - otherwise passes all arguments through, with `shown` and bar `0` mapped to
@@ -112,12 +114,12 @@ Constants: `GUIDE_METERS = 457f`; `scale = clamp(1..9, (int)(meters * 10 / 457))
 | Projection icon | Native `DisplayType` | Direction | Meaning |
 |---:|---:|---:|---|
 | 65 (`0x41`) | 13 `TURN` | 0° | straight |
-| 66 / 144 | 13 `TURN` | 45° | slight right |
+| 66 / 144 | 25 `FORK_2` | 90° | lean/keep right |
 | 67 (`0x43`) | 13 `TURN` | 90° | right |
 | 68 | 13 `TURN` | 135° | sharp right |
 | 69 | 13 `TURN` | 225° | sharp left |
 | 70 (`0x46`) | 13 `TURN` | 270° | left |
-| 71 / 145 | 13 `TURN` | 315° | slight left |
+| 71 / 145 | 25 `FORK_2` | 270° | lean/keep left |
 | 72 | 31 `U_TURN` | 270° | U-turn left / default RHT |
 | 73 | 31 `U_TURN` | 90° | U-turn right / LHT |
 | 81 (`0x51`) | 17 `EXIT_RIGHT` | 90° | exit right |
@@ -128,6 +130,12 @@ Constants: `GUIDE_METERS = 457f`; `scale = clamp(1..9, (int)(meters * 10 / 457))
 | 192/193/195/196/198/200/201/203 | 33 `EXIT_ROUNDABOUT_TRS_LEFT` | 0/45/90/135/180/225/270/315° | CW/LHT roundabout exits |
 
 Other icons (including 86/0x56 ramp, 112-117 arrival, 172, 176) pass through.
+
+Projection platforms share the lean/keep left/right codes (66/144 and 71/145) with slight turns; the AR HUD
+always renders them as native `FORK_2` right/left, with no side-street mask, so the fork view follows the side
+the icon shows. Icons 173/174 use the same `FORK_2` mapping. The 2026-12-22 CarPlay drive confirmed the angled
+lean/keep chevrons in the AR HUD with this mapping; the distinct far-field bear arrow and flat-turn chevrons seen
+in stationary service-call tests were not representative of the moving route.
 
 CarPlay driving side (1.4.1): when iAP2 `mDrivingSide` is 1 (driving on the left), DiPO's `aheadIcon` picks the
 right-looping U-turn 73, exit left 82 for a side-less off-ramp (iAP2 8), and the 192+ clockwise roundabout set
@@ -172,8 +180,8 @@ Observed frames (2026-12-21 drive):
 
 ## 6. `sideStreet` (the missing road around the arrow)
 
-With `tbt_sides=1`, `epp/ArHud.update` fills `sideStreet` from the iPhone's
-junction geometry (`DT` + `DU`, section 2); the stock DiPO call arrives with
+`epp/ArHud.update` fills `sideStreet` from the iPhone's junction geometry
+(`DT` + `DU`, section 2) unconditionally; the stock DiPO call arrives with
 `mSideStreet[0]`.
 
 Observed raw geometry from the drive:
@@ -243,13 +251,18 @@ Rules supplied with the working implementation (2026-12-21):
    second road gets drawn beside the route. (Working-implementation heuristic;
    no 16° rule was found in the reconstructed native mask builders — see §15.)
 
-`ArHud.sideStreets(int arrowAngle)` implements the working exit-slot and 16°
-rules. Native `MakeNormalSideStreet` runs `CorrectMainAngle` (±22° slot
-collision and exit-angle normalization) before `SetSideStreetBit`; the
-patterned path skips `CorrectMainAngle`. Native `SetSideStreetBit` uses the
-route's exit angle (normalized on the normal path) and a 180°-window rule
-(§15). The DiPO `e/v` parser accumulates all item-10 angles for the maneuver
-before `eppRemember` calls `ArHud.remember` (stock replaced `DT` per angle).
+`ArHud.sideStreets(int arrowAngle)` now follows the native normal path (§15):
+it builds `[180, exit or arrow angle, DT...]`, runs `CorrectMainAngle` (±22°
+same-slot pushes and exit normalization for straight/slight icons), then
+`SetSideStreetBit`. The 16° heuristic is no longer used. `junction != 0`,
+roundabout types 32/33, and non-TURN native types (17/18/25/31, including the
+lean/keep `FORK_2` mapping) send 0: native
+`MakeSideStreet` is called only from `SetCaseTurnPoint`'s TURN types (13/16)
+and `SetCaseServiceArea` (13), never from exits, forks or U-turns. Converted
+TURN 13 arrows always carry a mask (renderer check pending). The DiPO `e/v` parser resets `DT` at the
+first item-10 of each message and accumulates later item-10 chunks in that
+message only; `eppHasExit` records whether item 11 was present, and
+`ArHud.remember` copies the road array.
 
 ## 7. Distance observations
 
@@ -337,7 +350,7 @@ Key observations:
 3. **Distance offset**: done (`tbt_offset`, section 12).
 4. **Trap bar**: added in 1.4.0 (`epp/Trap`, section 12), removed in 1.4.2 (section 8).
 5. **Rounding separation**: done; converted turn frames use the stock steps,
-   not `tbt_round`.
+   not the nearest 5.
 
 ## 11. Stock-native reference capture (2026-12-21, after the Apple Maps drive)
 
@@ -359,7 +372,7 @@ Captured the same logger path with Kia's built-in navigation guiding, in
 ## 12. 1.4.0 implementation
 
 - `Gate`: `tbt_offset` switch (`Off`, `-50 ft`, `-25 ft`, `+25 ft`, `+50 ft`),
-  `tbt_sides` switch (`Off`, `On`; default off), `offsetDistance` /
+  `tbt_sides` switch (`Off`, `On`; default off; removed in 1.4.5, the roads are always drawn), `offsetDistance` /
   `adjustDistance`, and a 2.5 s freshness bar lease at
   `/data/nemesis/epp/tbt/bar` (`publishBar` writes a temp file and renames it;
   `barOverride` reads it).
@@ -377,8 +390,8 @@ Captured the same logger path with Kia's built-in navigation guiding, in
 - `scripts/post.sh` creates `/data/nemesis/epp/tbt/bar` owned by uid 1000
   (system app) mode 0644 so Navi (uid 10019) can read it.
 - `sendHudDist` in DiPO/GPM calls `Gate.adjustDistance`, so the HUD number
-  follows the offset/rounding setting. The turn frame uses the offset but the
-  stock navigation's steps instead of `tbt_round`.
+  follows the offset setting and the rounding. The turn frame uses the offset but
+  the stock navigation's steps instead of the nearest 5.
 - `clearRoute` (DiPO) and `releaseGuidance` (GPM) go through `ArHud.update`, so
   they also end the native turn state.
 
@@ -405,9 +418,11 @@ junction roads.
 - `ArHud` now matches Kia's column in every row except `sideStreet`. Which row
   causes the sudden chevrons is not known; there is no HUD firmware to read. Not
   driven yet.
-- The junction roads were lost inside `ArHud`: either `Gate.sides()` was false or
-  a reflection call failed, both silent. The reflection is gone, and each new
-  turn logs `EPP-TBT: turn type= angle= sides= junction= roads= exit= mask=`.
+- The junction roads were lost inside `ArHud`: either the old `tbt_sides` option
+  was off or a reflection call failed, both silent. The option and reflection
+  are gone, and each new turn logs
+  `EPP-TBT: turn type= angle= junction= roads= exit= exitPresent= mask=`.
+  Junction-road drawing is always on.
 - Kia's navigation also sends functions `0x15`, `0x1c` and `0x2c` and fills all
   three `0x02` distances; projection does not. Next suspects if the chevrons
   still appear suddenly.
@@ -466,11 +481,13 @@ different, fixed navi key/IV.
   `[12,34),[34,57),[57,79),[79,102),[102,124),[124,147),[147,169)`;
   omit `[169,192)`; bits 8..14 for
   `[192,214),[214,237),[237,259),[259,282),[282,304),[304,327),[327,349)`.
-  Those half-open intervals match `ArHud.sideBit` in §6.2, except that
+  Those half-open intervals are the same table now held in `ArHud`'s
+  `SECTOR_LOW`/`SECTOR_HIGH` and `setSideStreetBit`, except that
   `SetSideStreetBit` intercepts the inclusive 12° window around
-  `angles[0]=180` (`168..192`): non-exit roads there are omitted, whereas
-  `sideBit` assigns 168 to bit 7 and 192 to bit 8. An exit in the window gets
-  fallback bit 7/8. No 16° rule was found in the reconstructed mask builders.
+  `angles[0]=180` (`168..192`): non-exit roads there are omitted, whereas the
+  sector table alone assigns 168 to bit 7 and 192 to bit 8. An exit in the
+  window gets fallback bit 7/8. No 16° rule was found in the reconstructed mask
+  builders.
 - **Side-street builders reconstructed (2026-12-21).**
   `MakeNormalSideStreet`/`MakePatternedSideStreet` build
   `int angles[30] = [180, exitAngle, otherRoadAngles...]` relative to the
@@ -483,8 +500,9 @@ different, fixed navi key/IV.
   normalized `angles[1]`; non-exit roads in the 180° window (`168..192` incl.)
   are omitted, and an exit there gets fallback bit 7/8. **No 16°-around-exit
   exclusion was found in the reconstructed normal/patterned builders or their
-  mask helpers** — `ArHud.within16` is the working-implementation heuristic,
-  not native parity. Medium-confidence paths (`FindMainLinks` recursion,
+  mask helpers** — the working implementation's old `within16` heuristic was
+  not native parity and is gone, replaced by `ArHud`'s ported normal pipeline.
+  Medium-confidence paths (`FindMainLinks` recursion,
   `HandleDuplicatedLink` tree merges, vertex-path `RGUGetDiffAngle`) could
   still hide additional rules. `MakeSideStreet` dispatches normal/patterned
   independent of `DisplayType` 13. Roundabouts use the separate

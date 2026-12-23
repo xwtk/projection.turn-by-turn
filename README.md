@@ -14,6 +14,8 @@ A [NEMESIS](https://github.com/xwtk/hmg_nemesis) package (`id=projection.turn-by
 - Package zip: `python3 tools/make_nemesis_package.py <this folder> -o projection.turn-by-turn.zip` from the NEMESIS repository.
 - LivePatch packs (`files/porter/`) are made with the NEMESIS porter (`porter/`, `tools/porter.sh`). The stock head-unit
   apps they are made from belong to the manufacturer and are not published (`native/porter/` stays out of git).
+- `bin/lp-bar` (NDK r21e): `armv7a-linux-androideabi19-clang -O2 -fPIE -pie -s -Wl,-z,max-page-size=4096 -o bin/lp-bar
+  native/bar/bar.c`, then projection.carplay-aa's `native/livepatch/strip_gnu_dynamic.py bin/lp-bar`.
 
 ## Tests
 
@@ -23,6 +25,9 @@ A [NEMESIS](https://github.com/xwtk/hmg_nemesis) package (`id=projection.turn-by
   the AR HUD translation, side-street, distance-offset and distance-rounding vectors, and checks the DiPO/GPM
   deltas embed and call the helpers, and that Navi leaves trap frames (speed limits) alone.
   `.github/workflows/turn-map.yml` runs both on pull requests and on pushes to `main`, `release/**` and `fix/**`.
+- `python3 -I tests/check_bar.py <host lp-bar> <automotive-service.odex>...`: applies the distance bar patch to real
+  firmware files, checks that nothing else in them changes and runs the two patched methods in a small interpreter. It
+  needs the firmware, so it does not run on GitHub. Host build: `cc -O2 -Wall -Wextra -o lp-bar.host native/bar/bar.c`.
 
 ## History
 
