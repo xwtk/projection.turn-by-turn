@@ -79,7 +79,7 @@ TABLE = {
     0x35: ":ic_keepr",
 }
 
-# On-ramp/change-highway maneuvers prefer the phone's instruction text
+# On-ramp, off-ramp and change-highway maneuvers prefer the phone's instruction text
 # (`mManeuverDescription`, e/v.DL) over the after-road name (e/v.DN).
 TEXT_TYPES = {0x08, 0x09, 0x16, 0x17, 0x33, 0x34, 0x35}
 

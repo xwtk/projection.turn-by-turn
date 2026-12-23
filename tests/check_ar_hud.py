@@ -35,8 +35,8 @@ STATIC_CALL = "invoke-static/range {v0 .. v9}, Lepp/ArHud;->update(Lcom/hkmc/clu
 VIRTUAL_CALL_RE = re.compile(r"invoke-virtual/range \{v0 \.\. v9\}, Lcom/hkmc/cluster/NavigationCluster;->updateTBTInfo\(IIFFIIIII\)V")
 
 # Increment when native/ar/ArHud.java or native/gate/Gate.java changes; rebuild both delta N blocks with the NEMESIS porter.
-AR_HUD_SHA256 = "7df3fe86b8b4b7f8edc7596caab1ae93c253e050da0d8f314bfdb917a28e184f"
-GATE_SHA256 = "78fca56b781f810b90bc7cf0dad6ebbe67c86397836a0e90d9bdd8d9d34dca4e"
+AR_HUD_SHA256 = "2c9cef62b182050f0ad3d2119f409c6eb1f606d15904128a5b0390d393b41a09"
+GATE_SHA256 = "24db94bdc258500475503958a2d8f043a6d24d858e685037bdd487c69ad6ff95"
 
 JAVA_STUB = """package com.hkmc.cluster;
 public class NavigationCluster {
@@ -86,44 +86,34 @@ public final class ArHudTest {
             throw new AssertionError("pass-through changed icon " + icon);
         }
     }
-    static void setStep(int step) throws Exception {
-        Field f = Gate.class.getDeclaredField("ROUND_STEP");
-        f.setAccessible(true);
-        f.setInt(null, step);
-    }
     static void same(float got, float want, String why) {
         if (Float.compare(got, want) != 0) throw new AssertionError(why + ": got " + got + " want " + want);
     }
-    static void approx(float got, float want, String why) {
-        if (Math.abs(got - want) > 0.001f) throw new AssertionError(why + ": got " + got + " want " + want);
-    }
-    /** tbt_round, on a frame that keeps its icon: native turn frames use the stock navigation's steps instead. */
-    static void rounding() throws Exception {
-        setStep(0);
-        call(64, 65535, 12.5f, 123f, 0, 7, 0, 32, -2);
-        same(c.distance, 123f, "off");
-        setStep(5);
+    /** Feet and metres go to the nearest 5 on a frame that keeps its icon; native turn frames use the stock navigation's steps. */
+    static void rounding() {
         call(64, 65535, 12.5f, 123f, 0, 7, 0, 32, -2);
         same(c.distance, 125f, "metres nearest 5");
         call(64, 65535, 12.5f, 116f, 0, 7, 3, 32, -2);
         same(c.distance, 115f, "feet nearest 5");
-        setStep(10);
-        call(64, 65535, 12.5f, 116f, 0, 7, 0, 32, -2);
-        same(c.distance, 120f, "metres 116 nearest 10");
+        call(64, 65535, 12.5f, 2.4f, 0, 7, 0, 32, -2);
+        same(c.distance, 0f, "below half a step");
+        call(64, 65535, 12.5f, 2.5f, 0, 7, 0, 32, -2);
+        same(c.distance, 5f, "half a step goes up");
+        call(67, 65535, 12.5f, 457.1f, 0, 7, 0, 32, -2);
+        same(c.distance, 455f, "a turn icon outside the turn window");
+        if (c.type != 67) throw new AssertionError("457.1 m converted");
         call(67, 65535, 12.5f, 446f, 0, 7, 3, 32, -2);
         same(c.distance, 400f, "rounding does not leak into turn steps");
         call(64, 65535, 12.5f, 0.4f, 0, 7, 1, 32, -2);
         same(c.distance, 0.4f, "km untouched");
         call(64, 65535, 12.5f, 300f, 0, 7, 4, 32, -2);
         same(c.distance, 300f, "yards untouched");
-        setStep(5);
         call(67, 65535, 12.5f, 123f, -1, 7, 0, 32, -2);
         same(c.distance, 123f, "distance error untouched");
         call(67, 65535, 12.5f, Float.NaN, 0, 7, 0, 32, -2);
         if (!Float.isNaN(c.distance)) throw new AssertionError("NaN changed");
         call(67, 65535, 12.5f, -1f, 0, 7, 0, 32, -2);
         same(c.distance, -1f, "negative untouched");
-        setStep(0);
     }
     /** Metres on the wire: the cluster service cuts the tenths off (ClusterService$NaviCluster.updateTBTInfo). */
     static float wireMeters() {
@@ -158,9 +148,9 @@ public final class ArHudTest {
     }
     public static void main(String[] args) {
         int[][] turns = {
-            {65, 13, 0}, {66, 13, 45}, {67, 13, 90}, {68, 13, 135}, {69, 13, 225},
-            {70, 13, 270}, {71, 13, 315}, {72, 31, 270}, {73, 31, 90}, {81, 17, 90},
-            {82, 18, 270}, {173, 25, 90}, {174, 25, 270}, {144, 13, 45}, {145, 13, 315},
+            {65, 13, 0}, {66, 25, 90}, {67, 13, 90}, {68, 13, 135}, {69, 13, 225},
+            {70, 13, 270}, {71, 25, 270}, {72, 31, 270}, {73, 31, 90}, {81, 17, 90},
+            {82, 18, 270}, {173, 25, 90}, {174, 25, 270}, {144, 25, 90}, {145, 25, 270},
         };
         for (int[] t : turns) converted(t[0], t[1], t[2], 100f, 0, 100f);
         int[][] rounds = {
@@ -180,20 +170,19 @@ public final class ArHudTest {
         for (int icon : new int[] {64, 86, 98, 103, 106, 112, 113, 114, 176, 13, 2}) {
             passed(icon, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
         }
-        passed(67, 65535, 12.5f, 457.1f, 0, 7, 0, 32, -2);
         passed(67, 1, 2f, 500f, 0, 7, 1, 32, -2);
         passed(67, 65535, 12.5f, 100f, -1, 7, 0, 32, -2);
         passed(67, 65535, 12.5f, Float.NaN, 0, 7, 0, 32, -2);
         passed(67, 65535, 12.5f, Float.POSITIVE_INFINITY, 0, 7, 0, 32, -2);
         passed(67, 65535, 12.5f, -1f, 0, 7, 0, 32, -2);
         passed(67, 65535, 12.5f, 100f, 0, 7, 5, 32, -2);
+        rounding();
         try {
-            rounding();
             Field off = Gate.class.getDeclaredField("OFFSET_M");
             off.setAccessible(true);
             off.setFloat(null, -15.24f);
             call(64, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
-            approx(c.distance, 84.76f, "offset -50 ft");
+            same(c.distance, 85f, "offset -50 ft, then the nearest 5");
             call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
             same(c.distance, 80f, "offset on a turn frame");
             off.setFloat(null, 0f);
@@ -205,21 +194,60 @@ public final class ArHudTest {
         if (c.type != 67 || c.barErr != -1) throw new AssertionError("far frame: type " + c.type + " barErr " + c.barErr);
         ArHud.remember(0, new int[] {90}, -90);
         call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
-        if (c.side != 0) throw new AssertionError("roads sent with tbt_sides off: " + c.side);
-        try {
-            Field sides = Gate.class.getDeclaredField("SIDES");
-            sides.setAccessible(true); sides.setBoolean(null, true);
-        } catch (Exception e) { throw new RuntimeException(e); }
+        if (c.side != 0x0810) throw new AssertionError("junction roads not always on: " + Integer.toHexString(c.side));
         ArHud.remember(0, new int[] {-90, 0}, 90);
         call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
-        if (c.side != ((1 << 0) | (1 << 4) | (1 << 11))) throw new AssertionError("sideStreets=" + c.side);
-        ArHud.remember(0, new int[] {11, 12, 348, 349, 169, 192}, 90);
-        call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
-        if (c.side != (0x4000 | 0x0100 | 0x0010 | 0x0002 | 0x0001))
-            throw new AssertionError("boundary bits=" + Integer.toHexString(c.side));
+        if (c.side != 0x0811) throw new AssertionError("west sideStreets=" + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {0, 90}, -90);
+        call(70, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x0811) throw new AssertionError("left sideStreets=" + Integer.toHexString(c.side));
         ArHud.remember(0, new int[] {80}, 90);
         call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
-        if (c.side != (1 << 4)) throw new AssertionError("near-exit road not omitted: " + c.side);
+        if (c.side != 0x0018) throw new AssertionError("native collision 80=" + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {100}, 90);
+        call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x0030) throw new AssertionError("native collision 100=" + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {168, 169, 179, 180, 192, 193}, 90);
+        call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x0110) throw new AssertionError("native 180-window=" + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {0, 90}, 20, true);
+        call(65, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x4011) throw new AssertionError("straight exit normalization=" + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {0}, 45, true);
+        call(66, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.type != 25 || c.side != 0) throw new AssertionError("lean right fork=" + c.type + "/" + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {90}, 0, true);
+        call(66, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.type != 25 || c.side != 0) throw new AssertionError("keep right fork=" + c.type + "/" + Integer.toHexString(c.side));
+        call(71, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.type != 25 || c.side != 0) throw new AssertionError("lean/keep left fork=" + c.type + "/" + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {5, 11, 12, 349, 350}, 0, true);
+        call(65, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x4003) throw new AssertionError("native wrap=" + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {90}, 0, true);
+        call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x0011) throw new AssertionError("present zero exit=" + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {90}, 0, false);
+        call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x0018) throw new AssertionError("absent exit fallback=" + Integer.toHexString(c.side));
+        ArHud.remember(0, null, 0, false);
+        call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0) throw new AssertionError("empty geometry=" + c.side);
+        ArHud.remember(0, null, 0, true);
+        call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x0001) throw new AssertionError("present exit-only=" + Integer.toHexString(c.side));
+        int[] shared = {90};
+        ArHud.remember(0, shared, 90);
+        shared[0] = 0;
+        call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.side != 0x0018) throw new AssertionError("remember did not copy roads: " + Integer.toHexString(c.side));
+        ArHud.remember(0, new int[] {-90, 0}, 90);
+        call(81, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.type != 17 || c.side != 0) throw new AssertionError("exit-right side mask=" + c.type + "/" + Integer.toHexString(c.side));
+        call(173, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.type != 25 || c.side != 0) throw new AssertionError("fork side mask=" + c.type + "/" + Integer.toHexString(c.side));
+        call(72, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.type != 31 || c.side != 0) throw new AssertionError("u-turn side mask=" + c.type + "/" + Integer.toHexString(c.side));
         ArHud.remember(1, new int[] {-90, 0}, 90);
         call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
         if (c.side != 0) throw new AssertionError("roundabout roads: " + c.side);
@@ -344,6 +372,11 @@ def main():
         if gblock is None or ".method public static roundDistance(FI)F" not in gblock:
             failed = True
             print("FAIL %s delta has no Lepp/Gate roundDistance" % name)
+        elif ('"tbt_round"' in gblock or "ROUND_STEP" in gblock
+              or not re.search(r"\.method public static roundDistance\(FI\)F(?:(?!\.end method).)*# 5\.0f\n"
+                               r"(?:(?!\.end method).)*mul-float", gblock, re.S)):
+            failed = True
+            print("FAIL %s Lepp/Gate does not always round to the nearest 5" % name)
         else:
             gate_blocks[name] = gblock
         try:
@@ -386,19 +419,51 @@ def main():
         print("FAIL DiPO and GPM Lepp/ArHud blocks differ")
     elif len(blocks) == 2:
         print("ok   DiPO and GPM Lepp/ArHud blocks match")
-    if gate_blocks["DiPO"] != gate_blocks["GPM"]:
+    if len(gate_blocks) == 2 and gate_blocks["DiPO"] != gate_blocks["GPM"]:
         failed = True
         print("FAIL DiPO and GPM Lepp/Gate blocks differ")
-    else:
+    elif len(gate_blocks) == 2:
         print("ok   DiPO and GPM Lepp/Gate blocks match")
     dipo = (ROOT / "files/porter/delta/HKMC_DiPO.delta").read_text(encoding="utf-8")
+    try:
+        er = "\n".join(added_method(dipo, "A eppRemember(Lcom/daudio/app/dipo/e/v;)I"))
+        if "Lepp/ArHud;->remember(I[IIZ)V" not in er or "eppHasExit:Z" not in er:
+            failed = True
+            print("FAIL DiPO eppRemember does not pass exit presence")
+        else:
+            print("ok   DiPO eppRemember passes exit presence")
+    except ValueError as e:
+        failed = True
+        print("FAIL DiPO eppRemember block: %s" % e)
     if ("K a(IILjava/lang/Object;)V" not in dipo or "if-eqz v2, :new_only" not in dipo
             or "if-nez v2, :new_only" in dipo or "move-object v2, v9" not in dipo
-            or "move v2, v9" in dipo):
+            or "move v2, v9" in dipo or "if-nez v11, :epp_keep_dt" not in dipo
+            or "const/4 v11, 0x0" not in dipo or "eppHasExit:Z" not in dipo
+            or "remember(I[IIZ)V" not in dipo):
         failed = True
-        print("FAIL DiPO e/v DT accumulation hunk is missing or malformed")
+        print("FAIL DiPO e/v DT accumulation/exit-presence hunk is missing or malformed")
     else:
-        print("ok   DiPO accumulates item-10 junction angles")
+        try:
+            ev = method_block(dipo, "Lcom/daudio/app/dipo/e/v;", "a(IILjava/lang/Object;)V")
+            mline = next(l for l in ev if l.startswith("M "))
+            if mline.split()[2] != "1":
+                failed = True
+                print("FAIL DiPO e/v method does not raise .registers by 1 for free v11: " + mline)
+            else:
+                print("ok   DiPO e/v method adds the free v11 register")
+        except (ValueError, StopIteration) as e:
+            failed = True
+            print("FAIL DiPO e/v method block: %s" % e)
+    for path in (ROOT / "files/porter/delta/HKMC_DiPO.delta",
+                 ROOT / "files/porter/delta/HKMC_GPM.delta",
+                 ROOT / "files/porter/delta/HKMC_Navi_ExSL.delta"):
+        text = path.read_text(encoding="utf-8")
+        if "tbt_sides" in text or "Lepp/Gate;->sides()Z" in text:
+            failed = True
+            print("FAIL %s still contains the removed tbt_sides option" % path.name)
+            break
+    else:
+        print("ok   no tbt_sides option remains in the deltas")
     return 1 if failed else 0
 
 
