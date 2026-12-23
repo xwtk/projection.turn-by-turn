@@ -81,12 +81,15 @@ TABLE = {
 
 # On-ramp/change-highway maneuvers prefer the phone's instruction text
 # (`mManeuverDescription`, e/v.DL) over the after-road name (e/v.DN).
-TEXT_TYPES = {0x09, 0x33, 0x34, 0x35}
+TEXT_TYPES = {0x08, 0x09, 0x16, 0x17, 0x33, 0x34, 0x35}
 
 TEXT_VECTORS = [
     (0x33, "Merge onto 485 North", "NC-51", "Merge onto 485 North"),
     (0x33, "", "NC-51", "NC-51"),
     (0x09, "Merge onto I-485 N", "I-485", "Merge onto I-485 N"),
+    (0x08, "Exit 25 Atlantic Ave", "Atlantic Ave", "Exit 25 Atlantic Ave"),
+    (0x16, "", "Atlantic Ave", "Atlantic Ave"),  # empty instruction falls back to road name
+    (0x17, "36 Trans Canada Hwy 1 / 16 Avenue N", "16 Avenue N", "36 Trans Canada Hwy 1 / 16 Avenue N"),
     (0x05, "Turn right onto X", "Y", "Y"),  # other maneuvers keep the road name
 ]
 
