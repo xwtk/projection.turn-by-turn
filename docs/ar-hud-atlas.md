@@ -226,7 +226,7 @@ Captures: `stock-nav/system.log` (projection 15:16–15:24; Kia native
 Current branch fixes all rows except the still-unverified CarPlay border path:
 stock distance steps, on-change frames (no repeater), `TBT_SUB_INFO` angle
 through `ArHud.subInfo`, bar-none, direct junction geometry and accumulated
-`DT`. `tbt_round` applies to pass-through/cluster HUD distance, not converted
+`DT`. Rounding to the nearest 5 applies to pass-through/cluster HUD distance, not converted
 turn frames. Trap bar overlay (`epp/Trap`) was confirmed in the later drive:
 119/147 trap wire frames carried nonzero `barGraphLevel` (vs 0/12 before both
 `updateTBTTrapInfoNew` call sites were wrapped).

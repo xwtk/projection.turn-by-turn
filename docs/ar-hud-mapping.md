@@ -92,13 +92,14 @@ Wire argument order (`NavigationCluster.updateTBTInfo`):
 
 `epp/ArHud.update`:
 
-- pass-through uses `shown = Gate.adjustDistance(distance, unit)` (offset + `tbt_round`)
+- pass-through uses `shown = Gate.adjustDistance(distance, unit)` (offset, then
+  feet/metres to the nearest 5; a switch, `tbt_round`, until 1.4.6)
 - converts only when `type >= 64`, `distanceError == 0`, valid unit, and
   `0 <= meters <= 457`
 - on conversion sends `type = native DisplayType`, `sideStreet` from
   `sideStreets(angle)` when `tbt_sides=1` (0 otherwise; section 6.2),
   `direction` = 45° bucket, `distance = step(Gate.offsetDistance(distance, unit), unit)`
-  (no `tbt_round`; section 13), `distanceError = 0`, `combiSideStreet` original,
+  (not the nearest 5; section 13), `distanceError = 0`, `combiSideStreet` original,
   `unit` original, `bar = scale * 10`, `barError = 0`; frames go out only when
   changed, and `updateTBTSubInfo` carries the angle while a turn is shown
 - otherwise passes all arguments through, with `shown` and bar `0` mapped to
@@ -337,7 +338,7 @@ Key observations:
 3. **Distance offset**: done (`tbt_offset`, section 12).
 4. **Trap bar**: added in 1.4.0 (`epp/Trap`, section 12), removed in 1.4.2 (section 8).
 5. **Rounding separation**: done; converted turn frames use the stock steps,
-   not `tbt_round`.
+   not the nearest 5.
 
 ## 11. Stock-native reference capture (2026-12-21, after the Apple Maps drive)
 
@@ -377,8 +378,8 @@ Captured the same logger path with Kia's built-in navigation guiding, in
 - `scripts/post.sh` creates `/data/nemesis/epp/tbt/bar` owned by uid 1000
   (system app) mode 0644 so Navi (uid 10019) can read it.
 - `sendHudDist` in DiPO/GPM calls `Gate.adjustDistance`, so the HUD number
-  follows the offset/rounding setting. The turn frame uses the offset but the
-  stock navigation's steps instead of `tbt_round`.
+  follows the offset setting and the rounding. The turn frame uses the offset but
+  the stock navigation's steps instead of the nearest 5.
 - `clearRoute` (DiPO) and `releaseGuidance` (GPM) go through `ArHud.update`, so
   they also end the native turn state.
 

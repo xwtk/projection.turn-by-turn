@@ -1,6 +1,6 @@
 #!/system/bin/sh
-# The switches the EPP app shows (enhanced.projection ADDONS.md). The patched apps read tbt=, tbt_units=, tbt_roundabouts=,
-# tbt_round= and tbt_offset= from /data/nemesis/epp/settings once, when they start (epp/Gate, native/gate/Gate.java); no line means on,
+# The switches the EPP app shows (enhanced.projection ADDONS.md). The patched apps read tbt=, tbt_units=, tbt_roundabouts=
+# and tbt_offset= from /data/nemesis/epp/settings once, when they start (epp/Gate, native/gate/Gate.java); no line means on,
 # and the car's units.
 D=/data/nemesis/epp
 umask 022
@@ -9,6 +9,8 @@ chmod 755 /data/nemesis $D $D/switches
 # 1.4.0/1.4.1's trap-bar lease: its overlay blanked other apps' speed limits and is gone
 rm -f $D/tbt/bar $D/tbt/bar.tmp
 rmdir $D/tbt 2>/dev/null
+# 1.3.6 to 1.4.3's rounding switch: distances are always rounded to the nearest 5 now
+rm -f $D/switches/tbt_round
 # addsw <key> <text>
 addsw() {
     print -r -- "$2" > $D/switches/$1.new || return 1
@@ -31,12 +33,6 @@ addsw tbt_roundabouts "name=Android Auto Roundabouts
 summary=Which way roundabouts turn on the cluster. Choose Clockwise where cars drive on the left. Follow the Car uses Clockwise on Australian head units only.
 default=0
 choices=Follow the Car|Anticlockwise|Clockwise
-package=projection.turn-by-turn
-applies=restart" || exit 1
-addsw tbt_round "name=Round Turn-by-Turn Distances
-summary=Round the feet or metres shown on the cluster and HUD to the nearest 5 or 10 so the number changes less often.
-default=0
-choices=Off|Nearest 5|Nearest 10
 package=projection.turn-by-turn
 applies=restart" || exit 1
 addsw tbt_offset "name=Turn Distance Offset
