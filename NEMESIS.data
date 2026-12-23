@@ -4,14 +4,14 @@ id=projection.turn-by-turn
 name=Turn-by-Turn Navigation Projection
 favicon=files/icon.png
 type=application
-package-version=1.4.3
+package-version=1.4.4
 short-desc="CarPlay and Android Auto directions on the cluster and HUD."
 detailed-desc="Turn-by-Turn Navigation Projection:
 - Turn, distance, lanes and arrival on cluster and HUD
 - Optional rounding and -50/-25/+25/+50 ft turn distance offset
 - From CarPlay and Android Auto navigation
 Needs Wireless CarPlay and Improved Android Auto."
-changelog="The cluster clears when phone guidance ends, no loading screen"
+changelog="The distance bar near a turn fills again next to speed signs"
 os=any
 models=any
 depends=usb-handler@>=1.17.2,projection.carplay-aa@>=1.0.0,!enhanced.projection@<=3.99
@@ -50,7 +50,12 @@ postuninstall=scripts/postun.sh
 ;   ArHud.subInfo wraps updateTBTSubInfo to carry the turn's angle, as the stock navigation does.
 ;   The HUD turn list (updateTPTurnListNew) keeps the projection icons. ArHud.smali is ArHud.java built as Gate's is.
 ;   Trap frames (1.4.2): 1.4.0/1.4.1's epp/Trap re-sent Navi's cached trap frame with the turn bar, which blanked the
-;   speed limit other apps send on the same frame. It is gone; the cluster draws the bar from TBT_INFO.
+;   speed limit other apps send on the same frame. It is gone.
+; Distance bar (1.4.4): the cluster draws the bar from byte 8 of the last sign frame, whoever sent it, so without
+;   epp/Trap it stayed gray. bin/lp-bar (native/bar/bar.c) changes the two methods of the car's cluster service that send
+;   the frames (ClusterService$NaviCluster): a sign sent without a bar gets the turn's, and the last sign goes out again
+;   when the turn's bar changes. A sign with a bar of its own keeps it until the turn's next frame; one with a road
+;   warning is not repeated. On a firmware it does not know, the bar stays stock and the package still installs.
 ;   0 m converts too (1.3.5): the stock 260507 nav (libExSLNavi Navi::CLUSTER::Turn) keeps the native type with bar
 ;   10 at the turn point while its junction guidance is active; its angles, U-turn/fork/exit/roundabout types and
 ;   bar max(1, remain*10/window)*10 match ArHud.
@@ -101,3 +106,9 @@ engine=exec
 tool=bin/lp-lib
 args=recv
 stop=com.daudio.app.dipo
+
+[patch.6]
+target=/system/framework/automotive-service.odex
+engine=exec
+tool=bin/lp-bar
+optional=1
