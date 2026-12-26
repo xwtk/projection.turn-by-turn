@@ -335,18 +335,27 @@ in the sides capture and none in the baseline. Neither capture contains
 lane-display state, not receipt of the individual lane angles.
 The owner reports no CarPlay lane strip, while native navigation displays it.
 
-The candidate lane patch updates lane state through the common turn handler,
-including route updates without an explicit component ID. It retains the native
-lane suppression during projection, avoiding unrelated native intersection lanes.
-It does not establish the cause of the reported drive failure or validate the
+The candidate applies lane state after turn/HUD rendering, including route
+updates without an explicit component ID. Route end clears projection lane state;
+feature, session and native-navigation guards prevent projection lane writes when
+they do not own the display. A fresh session may cache lane data before its first
+active route update without drawing it. After a connected-session reset, packets
+are ignored until active guidance resumes: no route-generation identifier is
+available here to distinguish late packets from a new route's early packets.
+Native lane suppression during projection is retained,
+avoiding unrelated native intersection lanes. The existing `lp-bar` approach-bar
+fix is unchanged.
+This does not establish the cause of the reported drive failure or validate the
 81-byte projection frame against a native capture.
 
 For the next capture, `EPP-LANE-rx` records `[guidance index, lane count]`,
-`EPP-LANE-state` records `[shown in app, current index, cached group count]`
-when the state changes, and `EPP-LANE-tx` records the signed decimal frame bytes
-when they change. These contain no route names or locations. An active state
-without an RX group identifies a receive/cache gap; a populated TX without a
-visible strip requires comparison with native lane bytes and display state.
+`EPP-LANE-state` records `[shown in app, current index, cached frame count]`
+when shown/index changes or cached state is reset. `EPP-LANE-tx` records signed decimal frame bytes
+submitted by both lane updates and HUD clearing when the bytes change.
+These contain no route names or locations. A TX log records submission to the
+cluster API, not confirmed hardware receipt. An active state without an RX group
+in a complete capture points to a receive/cache gap; a populated TX without a
+visible strip requires checking delivery, native lane bytes and display state.
 Not yet tested on the vehicle.
 
 ## 12. Open questions / future work
