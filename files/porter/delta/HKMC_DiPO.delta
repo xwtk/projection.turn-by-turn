@@ -73,7 +73,7 @@ return-void
 H 46 46 44 48 3ccd277116bf6676 2
 if-nez v3, :route_live
 iget-boolean v3, p0, Lcom/daudio/app/dipo/e/u;->mNavOn:Z
-H 47 47 45 49 623739dd71d0c257 10
+H 47 47 45 49 623739dd71d0c257 11
 invoke-virtual {p0}, Lcom/daudio/app/dipo/e/u;->nS()V
 goto 11
 :route_live
@@ -84,6 +84,7 @@ if-nez v3, :route_claimed
 invoke-virtual {p0}, Lcom/daudio/app/dipo/e/u;->nR()V
 :route_claimed
 invoke-direct {p0, p2}, Lcom/daudio/app/dipo/e/u;->sendTrip(Lcom/daudio/app/dipo/e/c;)V
+invoke-static {p2}, Lcom/daudio/app/dipo/e/u;->noteLanes(Lcom/daudio/app/dipo/e/c;)V
 H 112 113 110 115 23ab753c16ea0286 19
 iget v0, p2, Lcom/daudio/app/dipo/e/c;->ba:I
 if-lez v0, :dist_str
@@ -1817,7 +1818,7 @@ A laneOne(Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjGroup;)[I 167
     :one_done
     return-object v0
 .end method
-A applyLanes(Ljava/lang/Object;)V 275
+A applyLanes(Ljava/lang/Object;)V 286
 .method public static applyLanes(Ljava/lang/Object;)V
     .registers 16
 
@@ -2081,6 +2082,17 @@ A applyLanes(Ljava/lang/Object;)V 275
     goto :al_pack
 
     :al_send
+    const/4 v3, 0x2
+    new-array v3, v3, [I
+    const/4 v4, 0x0
+    aput v14, v3, v4
+    const/4 v4, 0x1
+    aput v9, v3, v4
+    invoke-static {v3}, Ljava/util/Arrays;->toString([I)Ljava/lang/String;
+    move-result-object v3
+    const-string v4, "EPP-LANE-rx"
+    invoke-static {v4, v3}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+    # Numeric lane data only; never route text or location.
     sget-object v0, Lcom/daudio/app/dipo/e/u;->sLaneMap:Ljava/util/HashMap;
 
     invoke-static {v14}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
@@ -2093,25 +2105,37 @@ A applyLanes(Ljava/lang/Object;)V 275
 
     return-void
 .end method
-A noteLanes(Lcom/daudio/app/dipo/e/c;)V 20
+A noteLanes(Lcom/daudio/app/dipo/e/c;)V 32
 .method static noteLanes(Lcom/daudio/app/dipo/e/c;)V
-    .registers 2
-
-    if-nez p0, :nl_go
-
-    return-void
-
-    :nl_go
+    .registers 5
+    if-eqz p0, :nl_done
     iget-boolean v0, p0, Lcom/daudio/app/dipo/e/c;->bi:Z
-
+    iget v1, p0, Lcom/daudio/app/dipo/e/c;->bg:I
+    sget-boolean v2, Lcom/daudio/app/dipo/e/u;->sLaneOn:Z
+    if-ne v0, v2, :nl_changed
+    sget v2, Lcom/daudio/app/dipo/e/u;->sLaneCur:I
+    if-eq v1, v2, :nl_flush
+    :nl_changed
+    const/4 v2, 0x3
+    new-array v2, v2, [I
+    const/4 v3, 0x0
+    aput v0, v2, v3
+    const/4 v3, 0x1
+    aput v1, v2, v3
+    sget-object v3, Lcom/daudio/app/dipo/e/u;->sLaneMap:Ljava/util/HashMap;
+    invoke-virtual {v3}, Ljava/util/HashMap;->size()I
+    move-result v3
+    const/4 v4, 0x2
+    aput v3, v2, v4
+    invoke-static {v2}, Ljava/util/Arrays;->toString([I)Ljava/lang/String;
+    move-result-object v2
+    const-string v3, "EPP-LANE-state"
+    invoke-static {v3, v2}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+    :nl_flush
     sput-boolean v0, Lcom/daudio/app/dipo/e/u;->sLaneOn:Z
-
-    iget v0, p0, Lcom/daudio/app/dipo/e/c;->bg:I
-
-    sput v0, Lcom/daudio/app/dipo/e/u;->sLaneCur:I
-
+    sput v1, Lcom/daudio/app/dipo/e/u;->sLaneCur:I
     invoke-static {}, Lcom/daudio/app/dipo/e/u;->flushLanes()V
-
+    :nl_done
     return-void
 .end method
 A clearLanes()V 15
@@ -2130,7 +2154,7 @@ A clearLanes()V 15
 
     return-void
 .end method
-A flushLanes()V 56
+A flushLanes()V 64
 .method private static flushLanes()V
     .registers 4
 
@@ -2167,10 +2191,7 @@ A flushLanes()V 56
     if-eqz v1, :fl_blank
 
     check-cast v1, [B
-
-    invoke-virtual {v0, v1}, Lcom/hkmc/cluster/NavigationCluster;->updateLaneInfo([B)V
-
-    return-void
+    goto :fl_send
 
     :fl_blank
     const/16 v1, 0x51
@@ -2183,6 +2204,17 @@ A flushLanes()V 56
 
     aput-byte v2, v1, v3
 
+    :fl_send
+    sget-object v2, Lcom/daudio/app/dipo/e/u;->sLaneSent:[B
+    invoke-static {v1, v2}, Ljava/util/Arrays;->equals([B[B)Z
+    move-result v2
+    if-nez v2, :fl_emit
+    sput-object v1, Lcom/daudio/app/dipo/e/u;->sLaneSent:[B
+    invoke-static {v1}, Ljava/util/Arrays;->toString([B)Ljava/lang/String;
+    move-result-object v2
+    const-string v3, "EPP-LANE-tx"
+    invoke-static {v3, v2}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+    :fl_emit
     invoke-virtual {v0, v1}, Lcom/hkmc/cluster/NavigationCluster;->updateLaneInfo([B)V
 
     return-void
@@ -2205,10 +2237,6 @@ K nZ()V
 M 3b5eb5db5ac3265e 0 1
 H 26 26 24 28 953d2f5e86daff80 1
 invoke-static {}, Lcom/daudio/app/dipo/e/u;->clearLanes()V
-K c(Ljava/lang/Object;)V
-M 4abca2ac08f67361 0 1
-H 50 50 48 52 d0c5819d98aba0f3 1
-invoke-static {v0}, Lcom/daudio/app/dipo/e/u;->noteLanes(Lcom/daudio/app/dipo/e/c;)V
 K d(Ljava/lang/Object;)V
 M 80ef1ccce4470c3e 0 2
 H 12 12 10 14 9d95d0ab8d9a3ee2 3
@@ -2314,6 +2342,8 @@ F sLaneCur:I 1
 .field private static sLaneCur:I
 F sLaneMap:Ljava/util/HashMap; 1
 .field private static sLaneMap:Ljava/util/HashMap;
+F sLaneSent:[B 1
+.field private static sLaneSent:[B
 F mHudType:I 1
 .field private mHudType:I
 F mHudNext:I 1
@@ -4748,6 +4778,7 @@ R Lcom/daudio/app/dipo/e/u; repush(I)V
 R Lcom/daudio/app/dipo/e/u; sLaneCur:I
 R Lcom/daudio/app/dipo/e/u; sLaneMap:Ljava/util/HashMap;
 R Lcom/daudio/app/dipo/e/u; sLaneOn:Z
+R Lcom/daudio/app/dipo/e/u; sLaneSent:[B
 R Lcom/daudio/app/dipo/e/u; sNavi:Lcom/daudio/app/dipo/e/u;
 R Lcom/daudio/app/dipo/e/u; sendHud(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V
 R Lcom/daudio/app/dipo/e/u; sendHudBlank()V

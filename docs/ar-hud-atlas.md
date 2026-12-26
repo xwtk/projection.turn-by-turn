@@ -321,11 +321,33 @@ Lane guidance is a separate active frame path from `TBT_INFO`:
 `NavigationCluster.updateLaneInfo(byte[])` → `IClusterService.updateNavigationLaneInfo`
 → `NaviCluster.updateLaneInfo` → handler message `0x52` → TP packet
 `TP_TxHandleCon_H_UCLU_193`. Native map events `0x4F(0xF1)` / `0x17ef` feed it,
-and DiPO/GPM already build the raw lane frame (`applyLanes` / `sendLanes`).
-Projection captures contain 908 (`tbt-sides.log`) and 688 (`tbt-baseline.log`)
-`updateLaneInfo` log lines, so Apple Maps *does* push lane guidance too. The
-legacy `updateTPLaneInfo`/`sendTPLaneInfo` path is a dead stub in this build.
+and the projection deltas build lane frames (`applyLanes` / `sendLanes`).
+Stock DiPO receives lane notifications but does not forward them to this API.
+The legacy `updateTPLaneInfo`/`sendTPLaneInfo` path is a dead stub in this build.
 Lane arrows are numeric/MCU-drawn icon codes, not bitmaps or the AR chevrons.
+
+The projection captures contain 908 (`tbt-sides.log`) and 688
+(`tbt-baseline.log`) `updateLaneInfo` lines, but these log Java object references,
+not frame bytes. They cannot distinguish populated lanes from clearing frames.
+Reinspection on 2026-12-26 found 36 `mLaneGuidanceBeingShownInApp true` entries
+in the sides capture and none in the baseline. Neither capture contains
+`LaneGuidanceInformation` notification logs. This establishes Apple-reported
+lane-display state, not receipt of the individual lane angles.
+The owner reports no CarPlay lane strip, while native navigation displays it.
+
+The candidate lane patch updates lane state through the common turn handler,
+including route updates without an explicit component ID. It retains the native
+lane suppression during projection, avoiding unrelated native intersection lanes.
+It does not establish the cause of the reported drive failure or validate the
+81-byte projection frame against a native capture.
+
+For the next capture, `EPP-LANE-rx` records `[guidance index, lane count]`,
+`EPP-LANE-state` records `[shown in app, current index, cached group count]`
+when the state changes, and `EPP-LANE-tx` records the signed decimal frame bytes
+when they change. These contain no route names or locations. An active state
+without an RX group identifies a receive/cache gap; a populated TX without a
+visible strip requires comparison with native lane bytes and display state.
+Not yet tested on the vehicle.
 
 ## 12. Open questions / future work
 

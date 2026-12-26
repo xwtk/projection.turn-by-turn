@@ -14,3 +14,4 @@ jobs:
         run: |
           python3 tests/check_turn_map.py
           python3 tests/check_ar_hud.py
+          python3 tests/check_lanes.py
