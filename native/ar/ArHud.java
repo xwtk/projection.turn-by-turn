@@ -26,7 +26,7 @@ public final class ArHud {
     private static final int[] SECTOR_HIGH = {34, 57, 79, 102, 124, 147, 169, 214, 237, 259, 282, 304, 327, 349};
     private static final int[] SECTOR_CENTER = {22, 45, 67, 90, 112, 135, 157, 202, 225, 247, 270, 292, 315, 337};
 
-    private static int junction, exit;
+    private static int maneuver, junction, exit;
     private static boolean exitPresent;
     private static int[] roads;
 
@@ -48,6 +48,13 @@ public final class ArHud {
 
     /** Same, with hasExit distinguishing a real 0-degree exit from an absent item 11. Copies roadAngles. */
     public static synchronized void remember(int junctionType, int[] roadAngles, int exitAngle, boolean hasExit) {
+        remember(0, junctionType, roadAngles, exitAngle, hasExit);
+    }
+
+    /** Same, with the iAP2 maneuver type, which lets turnAngle() draw the turn at the exit road's own angle. */
+    public static synchronized void remember(int maneuverType, int junctionType, int[] roadAngles, int exitAngle,
+            boolean hasExit) {
+        maneuver = maneuverType;
         junction = junctionType;
         roads = roadAngles == null ? null : roadAngles.clone();
         exit = exitAngle;
@@ -68,6 +75,11 @@ public final class ArHud {
         }
         int nativeType = kind >> 16;
         int angle = (kind >> 4) & 0x1ff;
+        int turn = turnAngle();
+        if (turn > 0 && (nativeType == 13 || nativeType == 25)) {
+            nativeType = 13;
+            angle = turn;
+        }
         // Native MakeSideStreet is called only from SetCaseTurnPoint's TURN types (13/16) and SetCaseServiceArea
         // (13); exits, forks, U-turns and roundabouts never build a side-street mask. CarPlay only converts to 13.
         int side = nativeType == 13 ? sideStreets(angle) : 0;
@@ -135,6 +147,22 @@ public final class ArHud {
         return scale * 10;
     }
 
+    /**
+     * The 45-degree arrow nearest the exit road for a plain or slight iAP2 turn (1/2 left/right, 20/21 at the end of the
+     * road, 49/50 slight), or 0 to keep the icon's own: no exit angle, a roundabout, an angle on the other side of the
+     * maneuver, or any other maneuver (keep 13/14 and 52/53 stay forks). A slight turn is always the 45-degree arrow.
+     */
+    private static int turnAngle() {
+        if (junction != 0 || !exitPresent) return 0;
+        boolean slight = maneuver == 49 || maneuver == 50;
+        boolean left = maneuver == 1 || maneuver == 20 || maneuver == 49;
+        if (!left && !slight && maneuver != 2 && maneuver != 21) return 0;
+        int off = left ? -exit : exit;
+        if (off <= 0 || off > 180) return 0;
+        int arrow = slight || off < 68 ? 45 : off < 113 ? 90 : 135;
+        return left ? 360 - arrow : arrow;
+    }
+
     /** Encoded native type and angle, or -1 to keep the projection icon. */
     private static int kind(int icon) {
         int type, angle;
@@ -183,7 +211,8 @@ public final class ArHud {
         int count = 2 + roadCount;
         int[] angles = new int[count];
         angles[0] = 180;
-        angles[1] = norm(exitPresent ? exit : arrowAngle);
+        // a refined turn: the exit road is the one the arrow is drawn on
+        angles[1] = turnAngle() > 0 ? arrowAngle : norm(exitPresent ? exit : arrowAngle);
         for (int i = 0; i < roadCount; i++) angles[2 + i] = norm(roads[i]);
         correctMainAngle(angles, count, Math.round(arrowAngle / 7.5f));
         return setSideStreetBit(angles, count);

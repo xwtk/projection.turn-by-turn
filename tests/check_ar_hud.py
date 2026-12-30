@@ -35,7 +35,7 @@ STATIC_CALL = "invoke-static/range {v0 .. v9}, Lepp/ArHud;->update(Lcom/hkmc/clu
 VIRTUAL_CALL_RE = re.compile(r"invoke-virtual/range \{v0 \.\. v9\}, Lcom/hkmc/cluster/NavigationCluster;->updateTBTInfo\(IIFFIIIII\)V")
 
 # Increment when native/ar/ArHud.java or native/gate/Gate.java changes; rebuild both delta N blocks with the NEMESIS porter.
-AR_HUD_SHA256 = "2c9cef62b182050f0ad3d2119f409c6eb1f606d15904128a5b0390d393b41a09"
+AR_HUD_SHA256 = "f247fbc3056ac7be4207392aab15be78d20115d119ad085410a7a5f0b10d2bc2"
 GATE_SHA256 = "24db94bdc258500475503958a2d8f043a6d24d858e685037bdd487c69ad6ff95"
 
 JAVA_STUB = """package com.hkmc.cluster;
@@ -146,6 +146,38 @@ public final class ArHudTest {
         if (c.compass != want || c.compassErr != err)
             throw new AssertionError(why + ": compass " + c.compass + " err " + c.compassErr);
     }
+    static void turn(int maneuver, int icon, int exit, boolean has, int[] roads, int type, int angle, int side) {
+        ArHud.remember(maneuver, 0, roads, exit, has);
+        call(icon, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
+        if (c.type != type || c.direction != angle || c.side != side)
+            throw new AssertionError("maneuver " + maneuver + " exit " + exit + " -> type=" + c.type + " dir="
+                    + c.direction + " side=0x" + Integer.toHexString(c.side));
+    }
+    /** Plain and slight iAP2 turns: the 45-degree arrow nearest the exit road, always on a road. */
+    static void exactTurns() {
+        int[] none = {};
+        turn(2, 66, 45, true, new int[] {0, 90}, 13, 45, 0x0015);
+        turn(1, 71, -45, true, new int[] {0}, 13, 315, 0x2001);
+        turn(2, 66, 67, true, none, 13, 45, 0x0004);
+        turn(2, 67, 68, true, none, 13, 90, 0x0010);
+        turn(2, 67, 112, true, none, 13, 90, 0x0010);
+        turn(2, 68, 113, true, none, 13, 135, 0x0040);
+        turn(1, 69, -150, true, none, 13, 225, 0x0200);
+        turn(1, 70, -90, true, new int[] {0, 90}, 13, 270, 0x0811);
+        turn(20, 71, -40, true, none, 13, 315, 0x2000);
+        turn(21, 67, 90, true, none, 13, 90, 0x0010);
+        turn(50, 66, 30, true, new int[] {0}, 13, 45, 0x0005);
+        turn(49, 71, -80, true, none, 13, 315, 0x2000);
+        // no angle, the other side, or a keep: as before
+        turn(2, 67, 0, false, new int[] {-90}, 13, 90, 0x0810);
+        turn(2, 67, 0, true, new int[] {90}, 13, 90, 0x0011);
+        turn(2, 67, -45, true, none, 13, 90, 0x2000);
+        turn(50, 66, 0, false, none, 25, 90, 0);
+        for (int keep : new int[] {14, 53}) turn(keep, 66, 45, true, new int[] {0}, 25, 90, 0);
+        for (int keep : new int[] {13, 52}) turn(keep, 71, -45, true, new int[] {0}, 25, 270, 0);
+        turn(23, 81, 45, true, new int[] {0}, 17, 90, 0);
+        turn(26, 72, -170, true, none, 31, 270, 0);
+    }
     public static void main(String[] args) {
         int[][] turns = {
             {65, 13, 0}, {66, 25, 90}, {67, 13, 90}, {68, 13, 135}, {69, 13, 225},
@@ -251,6 +283,7 @@ public final class ArHudTest {
         ArHud.remember(1, new int[] {-90, 0}, 90);
         call(67, 65535, 12.5f, 100f, 0, 7, 0, 32, -2);
         if (c.side != 0) throw new AssertionError("roundabout roads: " + c.side);
+        exactTurns();
         System.out.println("ArHudTest ok");
     }
 }
@@ -439,7 +472,7 @@ def main():
     dipo = (ROOT / "files/porter/delta/HKMC_DiPO.delta").read_text(encoding="utf-8")
     try:
         er = "\n".join(added_method(dipo, "A eppRemember(Lcom/daudio/app/dipo/e/v;)I"))
-        if "Lepp/ArHud;->remember(I[IIZ)V" not in er or "eppHasExit:Z" not in er:
+        if "Lepp/ArHud;->remember(II[IIZ)V" not in er or "eppHasExit:Z" not in er:
             failed = True
             print("FAIL DiPO eppRemember does not pass exit presence")
         else:
@@ -451,7 +484,7 @@ def main():
             or "if-nez v2, :new_only" in dipo or "move-object v2, v9" not in dipo
             or "move v2, v9" in dipo or "if-nez v11, :epp_keep_dt" not in dipo
             or "const/4 v11, 0x0" not in dipo or "eppHasExit:Z" not in dipo
-            or "remember(I[IIZ)V" not in dipo):
+            or "remember(II[IIZ)V" not in dipo):
         failed = True
         print("FAIL DiPO e/v DT accumulation/exit-presence hunk is missing or malformed")
     else:

@@ -4,13 +4,13 @@ id=projection.turn-by-turn
 name=Turn-by-Turn Navigation Projection
 favicon=files/icon.png
 type=application
-package-version=1.4.8
+package-version=1.4.9
 short-desc="CarPlay and Android Auto directions on the cluster and HUD."
 detailed-desc="Turn-by-Turn Navigation Projection:
 - Turn, distance, lanes and arrival on cluster and HUD
 - Optional -50/-25/+25/+50 ft turn distance offset
 - From CarPlay and Android Auto navigation"
-changelog="Works without Wireless CarPlay and Improved Android Auto"
+changelog="CarPlay lanes, exit numbers, merges, next turn"
 os=any
 models=any
 depends=usb-handler@>=1.17.2,!enhanced.projection@<=3.99
@@ -64,6 +64,41 @@ postuninstall=scripts/postun.sh
 ;   0 m converts too (1.3.5): the stock 260507 nav (libExSLNavi Navi::CLUSTER::Turn) keeps the native type with bar
 ;   10 at the turn point while its junction guidance is active; its angles, U-turn/fork/exit/roundabout types and
 ;   bar max(1, remain*10/window)*10 match ArHud.
+;   Exact turns (1.4.9): plain and slight CarPlay turns (iAP2 1, 2, 20, 21, 49, 50) take the 45-degree arrow nearest
+;   the exit road's angle, in aheadIcon and, by ArHud.turnAngle, as TURN 13 with the junction roads. Keeps stay forks.
+; Side roads (1.4.9): e/u.a calls eppRemember before its switch on the maneuver type. It was called only in the branch for
+;   types without an icon of their own, so plain turns (1, 2, ...) had no junction roads and no exit angle.
+; Lanes (1.4.9): libiap2session.so drops 0x5204; bin/lp-lanes (native/lanes/lanes.c) repairs it on the firmware it knows.
+;   The phone sends one item per lane and one per arrow: applyLanes and laneOne kept the last of each, and laneIcon took
+;   the unsigned 16-bit angles as they are (65446 is -90).
+; Lane frame (1.4.9): the byte per lane is two bits per arrow, 1 white (take it), 3 grey, not one status, and a lane with
+;   several arrows is drawn from parts of its own (laneGlyphs, docs/ar-hud-atlas.md 11). Before, a lane to avoid was
+;   sent as white. Checked against Kia's engine log ([NEngRG][P][Lane] dir: idx: valid:, ONPE 260507) and photos of its
+;   lanes: 17 of 18 kinds of lane equal, the other has four arrows and the frame three. "lane frame" logs what is sent.
+; Exit picture (1.4.9): the HUD's road with the exit in orange, updateCluDataNew_14 (docs/ar-hud-atlas.md 11). exitPic, from
+;   sendHud, shows it for a highway off-ramp (iAP2 22 left, 23 right; 8 by the phone's lanes, without them no picture),
+;   of two lanes when the phone counts two, else of three. It comes within the 457 m in which ArHud has the cluster draw the
+;   exit's road, so both screens change together: from 1320 m it was up before a merge ahead of BQE exit 24. (Kia's navigation:
+;   4 5 from 1312 m to Belt Pkwy exit 11N.) Not while the lanes shown lead past an exit before it (28A before 28B: straight
+;   on): lanesPass, by the directions to take in sLaneTake.
+; Next turn (1.4.9): Apple Maps names only the current maneuver in the current list. sendHud then takes the one after it
+;   from the route's list (nextOf), at any distance (e/v DO). An entry without an exit angle followed by one of
+;   the same type with it is the same turn: the second counts. So does the second of two arrivals, if it
+;   has a text (the ones without carry the length of the whole trip, 1.2 mi of a 1.0 mi rest), and nothing follows one.
+;   The distance is never more than the rest of the route after the first turn. The cluster and the HUD draw it with
+;   updateTBTSubInfo2C's second distance (0 there shows as "0 m"), so it carries DO: from the first turn
+;   to the second (gapParts), as Kia's navigation does (ONPE 260507 log and photos). Rounded as there: feet down to 50, or
+;   to 10 below 50, tenths of a mile from 950 ft; 15 15 65535 for no turn.
+; Merges (1.4.9): Apple Maps sends "Merge onto X" as straight on (3) with the road after the NEXT maneuver, so the screens
+;   showed the next exit's road. e/v.mergeRoad takes X from the text (English only), and eppRemember hands ArHud the main road
+;   coming from behind (202 degrees, 158 where one drives on the left), side mask 0x101. The side is assumed, not sent.
+; Exit numbers (1.4.9, #22): the phone puts ExitInfo (0x5202 item 13) into a maneuver only when the start request (0x5200)
+;   has SupportsExitInfo (item 3). lp-lanes makes libiap2session.so send that and read item 13 (native/lanes/exit.S). DiPO's
+;   e/v keeps it (eppExitNo, "exit number" in the log); withExit makes the name "Exit 11N Flatbush Ave North".
+;   One line only: tried on the car (LCD HUD, V015), the cluster drops what follows a line break, the HUD joins it, and
+;   neither draws TPTurnList.exitNumber, the destination name (21) or the highway list (22). Both cut names at about 21
+;   letters with an ellipsis.
+; Distance to the finish (1.4.9): tenths of a mile to the nearest, as the phone shows them; it cut them off before.
 ; Switch tbt (scripts/post.sh): epp/Gate.tbt() (native/gate/Gate.java) reads /data/nemesis/epp/settings once per
 ; process; first in each entry point (GPM GalConnectionSession$4 onNextTurn, onNextTurnDistance, onStatus; DiPO e/u
 ; a, e, applyLanes; Navi b/i.projectionRoute), off returns at once. Contributed on feature/epp-ewf.
@@ -117,3 +152,10 @@ target=/system/framework/automotive-service.odex
 engine=exec
 tool=bin/lp-bar
 optional=1
+
+[patch.7]
+target=/system/lib/libiap2session.so
+engine=exec
+tool=bin/lp-lanes
+optional=1
+stop=com.tcc.iap2server

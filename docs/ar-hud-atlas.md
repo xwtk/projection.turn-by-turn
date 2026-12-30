@@ -323,9 +323,57 @@ Lane guidance is a separate active frame path from `TBT_INFO`:
 `TP_TxHandleCon_H_UCLU_193`. Native map events `0x4F(0xF1)` / `0x17ef` feed it,
 and DiPO/GPM already build the raw lane frame (`applyLanes` / `sendLanes`).
 Projection captures contain 908 (`tbt-sides.log`) and 688 (`tbt-baseline.log`)
-`updateLaneInfo` log lines, so Apple Maps *does* push lane guidance too. The
+`updateLaneInfo` log lines, but these can be blank frames: DiPO sends one with
+every route update. A drive on ONPE 260507 (2026-12-24) had 0x5204 messages
+dropped in `libiap2session.so`, so no lane reached DiPO; with `bin/lp-lanes` (see
+`native/lanes`) 62 did in a day of drives (2026-12-29), and their lanes were sent. The
 legacy `updateTPLaneInfo`/`sendTPLaneInfo` path is a dead stub in this build.
 Lane arrows are numeric/MCU-drawn icon codes, not bitmaps or the AR chevrons.
+
+The 81-byte frame: `[0]` `0xF1`, `[1]` number of lanes, `[2]` pocket-lane mask (0
+from us), `[3+i]` states of lane i, `[19+3i+k]` part k (0..2) of lane i. The states
+are two bits per part, part 0 lowest: 1 white (take it), 2 blue, 3 grey. The
+state encoding was read out of the stock library by
+`ch0iiih/HMG_Phone_Projection_TBT`; no code copied. The colors 1 and 3 and the
+parts marked P are from a stock-navigation drive on ONPE 260507 (2026-12-25), its
+`[NEngRG][P][Lane] ... dir: idx: valid:` log against photos of cluster and HUD.
+The others but 25 to 29, 48, 50, 51 and 54 were then sent to the parked car (binder
+transaction 96) and drew the arrows named here on both.
+
+| Lane | straight | slight R | R | sharp R | U-turn | sharp L | L | slight L |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| one arrow | 1 P | 2 P | 3 P | 4 | 5 | 6 | 7 P | 8 P |
+| straight and one left | 9 P | | | | 10 | 11 | 12 P | 13 |
+| straight and one right | 16 P | 19 P | 18 P | 17 | | | | |
+| two left (first / second) | | | | | 10 | 11 | 14 / 12 | 15 |
+| two right (first / second) | | 21 P | 20 / 18 P | 17 | | | | |
+| left and right (first / second) | | 23 | 24 | 25 | 26 | 27 | 31 / 28 | 30 / 29 |
+| three, all left | 37 P | | | | 41 P, 56 P without sharp L | 40 P | 39 P | 38 |
+| three, other | 47 P | 52 | 53 P | 54 | 51 | 50 | 49 P | 48 |
+
+Kia sends the distance to the lanes apart, with `updateRemainDis`; the phone does not
+name one, and its lanes can be for a junction before the next maneuver, so none is
+sent.
+
+### Highway exit pictures (P)
+
+On a highway exit Kia's HUD draws the road and the way on it: `updateCluDataNew_14`
+(binder transaction 71), `advanced_tbt_display` the road, `advanced_tbt_direction` the
+way, then 65535, 0, 0. No picture: 0, 65535, 65535, 0, 0. Kia's navigation sent 4 5
+once, 1312 m before the exit to Flatbush Ave North, and none at the exit. The cluster
+does not draw it. Sent to the parked HUD (LCD, ONPE 260507), the numbers go in threes,
+a road and its two ways; a way's number as the road, or a road's as the way, draws
+nothing. The pairs of roads and ways are read from the shapes; only 4 5, 4 6 were seen
+together.
+
+| Road | Ways |
+|---|---|
+| 1 three lanes, exit left | 2 exit, 3 stay (the two right lanes) |
+| 4 three lanes, exit right | 5 exit, 6 stay (the two left lanes) |
+| 7 two lanes, exit right | 8 stay, 9 exit |
+| 10 two lanes, exit left | 11 stay, 12 exit |
+| 13 three lanes, exit left with a second bend | 14, 15 |
+| 16 three lanes, exit right with a second bend | 17, 18 not seen |
 
 ## 12. Open questions / future work
 

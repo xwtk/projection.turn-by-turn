@@ -112,6 +112,12 @@ RUN_VECTORS = [
     ((0x08, 0, 0, 0), 0x51), ((0x08, 1, 0, 0), 0x52), ((0x17, 1, 0, 0), 0x51), ((0x16, 0, 0, 0), 0x52),
     ((0x06, 0, 1, 0), 0x60), ((0x06, 1, 1, 0), 0xC0), ((0x1C, 0, 1, 90), 0x63), ((0x1C, 1, 1, 90), 0xC3),
     ((0x1D, 1, 1, -90), 0xC9), ((0x1D, 1, 1, -120), 0xC8), ((0x1D, 1, 1, -30), 0xCB), ((0x1D, 1, 1, 180), 0xC6),
+    # plain turns take the arrow nearest the exit road: under 68 slight, from 113 sharp; 0 (none) or the other side plain
+    ((1, 0, 0, -45), 0x47), ((1, 0, 0, -67), 0x47), ((1, 0, 0, -68), 0x46), ((1, 0, 0, -112), 0x46),
+    ((1, 0, 0, -113), 0x45), ((1, 0, 0, -135), 0x45), ((1, 0, 0, 0), 0x46), ((1, 0, 0, 45), 0x46),
+    ((2, 0, 0, 45), 0x42), ((2, 0, 0, 67), 0x42), ((2, 0, 0, 68), 0x43), ((2, 0, 0, 112), 0x43),
+    ((2, 0, 0, 113), 0x44), ((2, 0, 0, 150), 0x44), ((2, 0, 0, 0), 0x43), ((2, 0, 0, -45), 0x43),
+    ((0x14, 0, 0, -45), 0x47), ((0x14, 0, 0, 0), 0x46), ((0x15, 0, 0, 90), 0x43), ((0x15, 0, 0, 135), 0x44),
     ((0x13, 0, 1, 0), 0x66), ((0x13, 1, 1, 0), 0xC6), ((1, 1, 1, -90), 0xC9),
 ]
 
@@ -141,8 +147,9 @@ def run_ahead(body, args):
             if {"if-eq": x == y, "if-ne": x != y, "if-lt": x < y, "if-ge": x >= y,
                     "if-gt": x > y, "if-le": x <= y}[name]:
                 pc = labels[a[2]]
-        elif name in ("if-eqz", "if-nez"):
-            if (regs[a[0]] == 0) == (name == "if-eqz"):
+        elif name in ("if-eqz", "if-nez", "if-lez", "if-gez"):
+            x = regs[a[0]]
+            if {"if-eqz": x == 0, "if-nez": x != 0, "if-lez": x <= 0, "if-gez": x >= 0}[name]:
                 pc = labels[a[1]]
         elif name == "goto":
             pc = labels[a[0]]
@@ -215,6 +222,8 @@ def run_hudname(lines, mtype, instruction, road):
         a = [x.strip(" {}") for x in args.split(",")] if args else []
         if name == "invoke-static":
             last = next(v for k, v in calls.items() if k in op)
+        elif name == "invoke-virtual" and "->withExit(" in op:
+            last = regs[a[1]]  # no ExitInfo here: the text as it is
         elif name == "invoke-virtual" and "Ljava/lang/String;->length()I" in op:
             last = len(regs[a[0]])
         elif name in ("move-result", "move-result-object"):

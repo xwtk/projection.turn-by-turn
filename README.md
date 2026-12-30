@@ -16,6 +16,8 @@ A [NEMESIS](https://github.com/xwtk/hmg_nemesis) package (`id=projection.turn-by
   apps they are made from belong to the manufacturer and are not published (`native/porter/` stays out of git).
 - `bin/lp-bar` (NDK r21e): `armv7a-linux-androideabi19-clang -O2 -fPIE -pie -s -Wl,-z,max-page-size=4096 -o bin/lp-bar
   native/bar/bar.c`, then projection.carplay-aa's `native/livepatch/strip_gnu_dynamic.py bin/lp-bar`.
+- `bin/lp-lanes` (static, zig 0.13): `zig cc -target arm-linux-musleabi -mcpu=generic+v7a -static -Os -s -o bin/lp-lanes
+  native/lanes/lanes.c`.
 
 ## Tests
 

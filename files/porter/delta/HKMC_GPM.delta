@@ -3208,7 +3208,7 @@ N Lepp/Nav; epp/Nav.smali 85
     return-void
 .end method
 
-N Lepp/ArHud; epp/ArHud.smali 1660
+N Lepp/ArHud; epp/ArHud.smali 1802
 .class public final Lepp/ArHud;
 .super Ljava/lang/Object;
 .source "ArHud.java"
@@ -3242,6 +3242,8 @@ N Lepp/ArHud; epp/ArHud.smali 1660
 .field private static lType:I
 
 .field private static lUnit:I
+
+.field private static maneuver:I
 
 .field private static roads:[I
 
@@ -4017,7 +4019,33 @@ N Lepp/ArHud; epp/ArHud.smali 1660
 .end method
 
 .method public static declared-synchronized remember(I[IIZ)V
-    .registers 5
+    .registers 6
+
+    const-class v0, Lepp/ArHud;
+
+    monitor-enter v0
+
+    const/4 v1, 0x0
+
+    :try_start_4
+    invoke-static {v1, p0, p1, p2, p3}, Lepp/ArHud;->remember(II[IIZ)V
+    :try_end_7
+    .catchall {:try_start_4 .. :try_end_7} :catchall_9
+
+    monitor-exit v0
+
+    return-void
+
+    :catchall_9
+    move-exception p0
+
+    monitor-exit v0
+
+    throw p0
+.end method
+
+.method public static declared-synchronized remember(II[IIZ)V
+    .registers 6
 
     const-class v0, Lepp/ArHud;
 
@@ -4025,30 +4053,32 @@ N Lepp/ArHud; epp/ArHud.smali 1660
 
     .line 51
     :try_start_3
-    sput p0, Lepp/ArHud;->junction:I
+    sput p0, Lepp/ArHud;->maneuver:I
 
-    if-nez p1, :cond_9
+    sput p1, Lepp/ArHud;->junction:I
 
-    const/4 p0, 0x0
+    if-nez p2, :cond_9
+
+    const/4 p1, 0x0
 
     goto :goto_f
 
     .line 52
     :cond_9
-    invoke-virtual {p1}, [I->clone()Ljava/lang/Object;
+    invoke-virtual {p2}, [I->clone()Ljava/lang/Object;
 
-    move-result-object p0
+    move-result-object p1
 
-    check-cast p0, [I
+    check-cast p1, [I
 
     :goto_f
-    sput-object p0, Lepp/ArHud;->roads:[I
+    sput-object p1, Lepp/ArHud;->roads:[I
 
     .line 53
-    sput p2, Lepp/ArHud;->exit:I
+    sput p3, Lepp/ArHud;->exit:I
 
     .line 54
-    sput-boolean p3, Lepp/ArHud;->exitPresent:Z
+    sput-boolean p4, Lepp/ArHud;->exitPresent:Z
     :try_end_15
     .catchall {:try_start_3 .. :try_end_15} :catchall_17
 
@@ -4058,11 +4088,11 @@ N Lepp/ArHud; epp/ArHud.smali 1660
     return-void
 
     :catchall_17
-    move-exception p0
+    move-exception p1
 
     monitor-exit v0
 
-    throw p0
+    throw p1
 .end method
 
 .method private static sectorIndex(I)I
@@ -4247,6 +4277,12 @@ N Lepp/ArHud; epp/ArHud.smali 1660
     aput v4, v3, v1
 
     .line 186
+    invoke-static {}, Lepp/ArHud;->turnAngle()I
+
+    move-result v4
+
+    if-gtz v4, :cond_29
+
     sget-boolean v4, Lepp/ArHud;->exitPresent:Z
 
     if-eqz v4, :cond_29
@@ -4469,6 +4505,92 @@ N Lepp/ArHud; epp/ArHud.smali 1660
     return p0
 .end method
 
+.method private static turnAngle()I
+    .registers 6
+
+    # 0: keep the angle of the icon
+    const/4 v0, 0x0
+
+    sget v1, Lepp/ArHud;->junction:I
+
+    if-nez v1, :ta_none
+
+    sget-boolean v1, Lepp/ArHud;->exitPresent:Z
+
+    if-eqz v1, :ta_none
+
+    sget v1, Lepp/ArHud;->maneuver:I
+
+    sget v2, Lepp/ArHud;->exit:I
+
+    # v3: slight, v4: left
+    const/4 v3, 0x0
+
+    const/4 v4, 0x0
+
+    const/16 v5, 0x2
+
+    if-eq v1, v5, :ta_off
+
+    const/16 v5, 0x15
+
+    if-eq v1, v5, :ta_off
+
+    const/16 v5, 0x32
+
+    if-eq v1, v5, :ta_slight
+
+    const/4 v4, 0x1
+
+    neg-int v2, v2
+
+    const/16 v5, 0x1
+
+    if-eq v1, v5, :ta_off
+
+    const/16 v5, 0x14
+
+    if-eq v1, v5, :ta_off
+
+    const/16 v5, 0x31
+
+    if-ne v1, v5, :ta_none
+
+    :ta_slight
+    const/4 v3, 0x1
+
+    :ta_off
+    if-lez v2, :ta_none
+
+    const/16 v5, 0xb4
+
+    if-gt v2, v5, :ta_none
+
+    const/16 v0, 0x2d
+
+    if-nez v3, :ta_side
+
+    const/16 v5, 0x44
+
+    if-lt v2, v5, :ta_side
+
+    const/16 v0, 0x5a
+
+    const/16 v5, 0x71
+
+    if-lt v2, v5, :ta_side
+
+    const/16 v0, 0x87
+
+    :ta_side
+    if-eqz v4, :ta_none
+
+    rsub-int v0, v0, 0x168
+
+    :ta_none
+    return v0
+.end method
+
 .method public static declared-synchronized update(Lcom/hkmc/cluster/NavigationCluster;IIFFIIIII)V
     .registers 30
 
@@ -4619,6 +4741,27 @@ N Lepp/ArHud; epp/ArHud.smali 1660
 
     and-int/lit16 v15, v4, 0x1ff
 
+    :try_start_75
+    invoke-static {}, Lepp/ArHud;->turnAngle()I
+
+    move-result v4
+
+    if-lez v4, :turn_own
+
+    const/16 v5, 0xd
+
+    if-eq v14, v5, :turn_set
+
+    const/16 v5, 0x19
+
+    if-ne v14, v5, :turn_own
+
+    :turn_set
+    const/16 v14, 0xd
+
+    move v15, v4
+
+    :turn_own
     const/16 v4, 0xd
 
     const/4 v5, 0x0
@@ -4626,7 +4769,6 @@ N Lepp/ArHud; epp/ArHud.smali 1660
     if-ne v14, v4, :cond_7b
 
     .line 73
-    :try_start_75
     invoke-static {v15}, Lepp/ArHud;->sideStreets(I)I
 
     move-result v4
@@ -5021,8 +5163,10 @@ R Lepp/ArHud; lDistance:F
 R Lepp/ArHud; lSide:I
 R Lepp/ArHud; lType:I
 R Lepp/ArHud; lUnit:I
+R Lepp/ArHud; maneuver:I
 R Lepp/ArHud; meters(FI)F
 R Lepp/ArHud; norm(I)I
+R Lepp/ArHud; remember(II[IIZ)V
 R Lepp/ArHud; remember(I[IIZ)V
 R Lepp/ArHud; roads:[I
 R Lepp/ArHud; sectorIndex(I)I
@@ -5031,6 +5175,7 @@ R Lepp/ArHud; sideStreets(I)I
 R Lepp/ArHud; step(FI)F
 R Lepp/ArHud; subInfo(Lcom/hkmc/cluster/NavigationCluster;FIIIIIIFII)V
 R Lepp/ArHud; tenths(F)F
+R Lepp/ArHud; turnAngle()I
 R Lepp/ArHud; turnOn:Lcom/hkmc/cluster/NavigationCluster;
 R Lepp/ArHud; update(Lcom/hkmc/cluster/NavigationCluster;IIFFIIIII)V
 R Lepp/Gate; OFFSET_M:F

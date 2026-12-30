@@ -50,20 +50,25 @@ G bg:I 1
 .field bg:I
 G bi:Z 1
 .field bi:Z
+G be:I 1
+.field be:I
 E
 C Lcom/daudio/app/dipo/e/u;
 K <clinit>()V
 M a2223e1fe1675469 0 1
-H 5 5 3 7 e4017cb28c3fc425 3
+H 5 5 3 7 e4017cb28c3fc425 6
 new-instance v0, Ljava/util/HashMap;
 invoke-direct {v0}, Ljava/util/HashMap;-><init>()V
 sput-object v0, Lcom/daudio/app/dipo/e/u;->sLaneMap:Ljava/util/HashMap;
+new-instance v0, Ljava/util/HashMap;
+invoke-direct {v0}, Ljava/util/HashMap;-><init>()V
+sput-object v0, Lcom/daudio/app/dipo/e/u;->sLaneTake:Ljava/util/HashMap;
 K <init>(Landroid/content/Context;)V
 M 99304411583f4f90 0 1
 H 4 4 2 6 81f0f742c4528fc8 1
 sput-object p0, Lcom/daudio/app/dipo/e/u;->sNavi:Lcom/daudio/app/dipo/e/u;
 K a(Ljava/lang/Integer;Ljava/lang/Object;)V
-M 7dc4be609ab04bd5 0 20
+M 7dc4be609ab04bd5 0 21
 H 1 1 0 3 2b4d0f525ace41fe 5
 invoke-static {}, Lepp/Gate;->tbt()Z
 move-result v0
@@ -105,6 +110,8 @@ const/16 v0, 0x2c
 const/16 v4, 0x2e
 invoke-virtual {v6, v0, v4}, Ljava/lang/String;->replace(CC)Ljava/lang/String;
 move-result-object v6
+H 219 219 217 221 cf1e1b203db4df3c 1
+invoke-static {v0}, Lcom/daudio/app/dipo/e/v;->eppRemember(Lcom/daudio/app/dipo/e/v;)I
 H 222 223 220 225 ebcea177e0f3f4c6 4
 invoke-static {v0}, Lcom/daudio/app/dipo/e/v;->eppRemember(Lcom/daudio/app/dipo/e/v;)I
 move-result v1
@@ -163,7 +170,7 @@ if-ne v4, v3, :nem_nolist
 new-array v3, v3, [I
 goto/16 85
 :nem_nolist
-A sendTrip(Lcom/daudio/app/dipo/e/c;)V 283
+A sendTrip(Lcom/daudio/app/dipo/e/c;)V 284
 .method private sendTrip(Lcom/daudio/app/dipo/e/c;)V
     .registers 18
 
@@ -225,7 +232,6 @@ A sendTrip(Lcom/daudio/app/dipo/e/c;)V 283
     move-result v7
     :try_end_du
     .catch Ljava/lang/Exception; {:try_start_du .. :try_end_du} :dipo_catch
-
     if-nez v7, :dipo_miles
 
     const/16 v1, 0x3e8
@@ -288,6 +294,8 @@ A sendTrip(Lcom/daudio/app/dipo/e/c;)V 283
 
     :pswitch_1
     mul-int/lit8 v12, v11, 0xa
+
+    add-int/lit16 v12, v12, 0x324
 
     div-int/lit16 v12, v12, 0x649
 
@@ -559,7 +567,7 @@ A rawValue(II)F 49
         :rv_ft
     .end packed-switch
 .end method
-A aheadIcon(IIII)I 343
+A aheadIcon(IIII)I 317
 .method private static aheadIcon(IIII)I
     .registers 6
 
@@ -571,37 +579,26 @@ A aheadIcon(IIII)I 343
 
     if-ne p0, v1, :ic_right
 
-    const/16 v1, -0x78
-
-    if-ne p3, v1, :ic_l90
-
-    if-nez p2, :ic_l90
-
-    const/16 v0, 0x45
-
-    return v0
-
-    :ic_l90
-    const/16 v1, -0x5a
-
-    if-ne p3, v1, :ic_l60
-
-    if-nez p1, :ic_l60
-
-    if-nez p2, :ic_l60
-
-    const/16 v0, 0x46
-
-    return v0
-
-    :ic_l60
-    const/16 v1, -0x3c
-
-    if-ne p3, v1, :ic_ldef
-
+    :ic_langle
+    # by the exit road's angle: under 68 degrees slight, from 113 sharp; none or the other side: plain
     if-nez p2, :ic_ldef
 
+    if-gez p3, :ic_ldef
+
+    const/16 v1, -0x71
+
+    if-le p3, v1, :ic_lsharp
+
+    const/16 v1, -0x44
+
+    if-le p3, v1, :ic_ldef
+
     const/16 v0, 0x47
+
+    return v0
+
+    :ic_lsharp
+    const/16 v0, 0x45
 
     return v0
 
@@ -615,36 +612,25 @@ A aheadIcon(IIII)I 343
 
     if-ne p0, v1, :ic_straight
 
-    const/16 v1, 0x3c
+    :ic_rangle
+    # by the exit road's angle: under 68 degrees slight, from 113 sharp; none or the other side: plain
+    if-nez p2, :ic_rdef
 
-    if-ne p3, v1, :ic_r90
+    if-lez p3, :ic_rdef
 
-    if-nez p2, :ic_r90
+    const/16 v1, 0x71
+
+    if-ge p3, v1, :ic_rsharp
+
+    const/16 v1, 0x44
+
+    if-ge p3, v1, :ic_rdef
 
     const/16 v0, 0x42
 
     return v0
 
-    :ic_r90
-    const/16 v1, 0x5a
-
-    if-ne p3, v1, :ic_r120
-
-    if-nez p1, :ic_r120
-
-    if-nez p2, :ic_r120
-
-    const/16 v0, 0x43
-
-    return v0
-
-    :ic_r120
-    const/16 v1, 0x78
-
-    if-ne p3, v1, :ic_rdef
-
-    if-nez p2, :ic_rdef
-
+    :ic_rsharp
     const/16 v0, 0x44
 
     return v0
@@ -733,14 +719,10 @@ A aheadIcon(IIII)I 343
     return v0
 
     :ic_endl
-    const/16 v0, 0x46
-
-    return v0
+    goto :ic_langle
 
     :ic_endr
-    const/16 v0, 0x43
-
-    return v0
+    goto :ic_rangle
 
     :ic_exitr
     const/16 v0, 0x51
@@ -1124,7 +1106,7 @@ A hudIcon(I)I 51
     :hi_keep
     return p0
 .end method
-A hudName(Lcom/daudio/app/dipo/e/v;)Ljava/lang/String; 57
+A hudName(Lcom/daudio/app/dipo/e/v;)Ljava/lang/String; 61
 .method private static hudName(Lcom/daudio/app/dipo/e/v;)Ljava/lang/String;
     .registers 4
 
@@ -1173,6 +1155,10 @@ A hudName(Lcom/daudio/app/dipo/e/v;)Ljava/lang/String; 57
 
     if-eqz v2, :hn_road
 
+    invoke-virtual {p0, v1}, Lcom/daudio/app/dipo/e/v;->withExit(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v1
+
     return-object v1
 
     :hn_road
@@ -1182,7 +1168,275 @@ A hudName(Lcom/daudio/app/dipo/e/v;)Ljava/lang/String; 57
 
     return-object v0
 .end method
-A sendHud(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V 286
+A nextOf(Ljava/util/LinkedHashMap;II)I 109
+.method private static nextOf(Ljava/util/LinkedHashMap;II)I
+    .registers 9
+
+    # Nothing to announce after an arrival: what follows is the next leg of the trip.
+    invoke-static {p1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+
+    move-result-object v1
+
+    invoke-virtual {p0, v1}, Ljava/util/LinkedHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object v1
+
+    if-eqz v1, :nx_none
+
+    check-cast v1, Lcom/daudio/app/dipo/e/v;
+
+    invoke-static {v1}, Lcom/daudio/app/dipo/e/u;->isArrival(Lcom/daudio/app/dipo/e/v;)Z
+
+    move-result v1
+
+    if-nez v1, :nx_none
+
+    add-int/lit8 v0, p1, 0x1
+
+    :nx_look
+    if-ge v0, p2, :nx_none
+
+    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+
+    move-result-object v1
+
+    invoke-virtual {p0, v1}, Ljava/util/LinkedHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object v1
+
+    if-eqz v1, :nx_none
+
+    check-cast v1, Lcom/daudio/app/dipo/e/v;
+
+    add-int/lit8 v2, v0, 0x1
+
+    invoke-static {v2}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+
+    move-result-object v3
+
+    invoke-virtual {p0, v3}, Ljava/util/LinkedHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object v3
+
+    if-eqz v3, :nx_take
+
+    check-cast v3, Lcom/daudio/app/dipo/e/v;
+
+    # Apple lists some turns twice: first without the junction, then with it. The second is the real one.
+    invoke-static {v1}, Lcom/daudio/app/dipo/e/v;->a(Lcom/daudio/app/dipo/e/v;)I
+
+    move-result v4
+
+    invoke-static {v3}, Lcom/daudio/app/dipo/e/v;->a(Lcom/daudio/app/dipo/e/v;)I
+
+    move-result v5
+
+    if-ne v4, v5, :nx_take
+
+    invoke-static {v1}, Lcom/daudio/app/dipo/e/u;->isArrival(Lcom/daudio/app/dipo/e/v;)Z
+
+    move-result v4
+
+    if-eqz v4, :nx_turn
+
+    # An arrival has no exit angle either time. After the real ones Apple lists some without a text, whose distance is
+    # the whole trip's.
+    invoke-static {v3}, Lcom/daudio/app/dipo/e/v;->desc(Lcom/daudio/app/dipo/e/v;)Ljava/lang/String;
+
+    move-result-object v4
+
+    if-eqz v4, :nx_take
+
+    invoke-virtual {v4}, Ljava/lang/String;->length()I
+
+    move-result v4
+
+    if-eqz v4, :nx_take
+
+    move v0, v2
+
+    goto :nx_take
+
+    :nx_turn
+    iget-boolean v4, v1, Lcom/daudio/app/dipo/e/v;->eppHasExit:Z
+
+    if-nez v4, :nx_take
+
+    iget-boolean v4, v3, Lcom/daudio/app/dipo/e/v;->eppHasExit:Z
+
+    if-eqz v4, :nx_take
+
+    move v0, v2
+
+    goto :nx_look
+
+    :nx_take
+    return v0
+
+    :nx_none
+    const/4 v0, -0x1
+
+    return v0
+.end method
+A isArrival(Lcom/daudio/app/dipo/e/v;)Z 27
+.method private static isArrival(Lcom/daudio/app/dipo/e/v;)Z
+    .registers 3
+
+    invoke-static {p0}, Lcom/daudio/app/dipo/e/v;->a(Lcom/daudio/app/dipo/e/v;)I
+
+    move-result v0
+
+    sparse-switch v0, :ar_types
+
+    const/4 v0, 0x0
+
+    return v0
+
+    :ar_yes
+    const/4 v0, 0x1
+
+    return v0
+
+    :ar_types
+    .sparse-switch
+        0xa -> :ar_yes
+        0xc -> :ar_yes
+        0x18 -> :ar_yes
+        0x19 -> :ar_yes
+        0x1b -> :ar_yes
+    .end sparse-switch
+.end method
+A gapParts(II)[I 129
+.method private static gapParts(II)[I
+    .registers 8
+
+    # metres to {unit, tenths, whole} for updateTBTSubInfo2C, in the units (0 m, 1 km, 2 mi, 3 ft, 4 yd) of the first turn
+    const/4 v0, 0x3
+
+    new-array v0, v0, [I
+
+    if-gtz p0, :gp_on
+
+    # no second turn: what Kia's navigation sends for none
+    const/4 v1, 0x0
+
+    const/16 v2, 0xf
+
+    aput v2, v0, v1
+
+    const/4 v1, 0x1
+
+    aput v2, v0, v1
+
+    const/4 v1, 0x2
+
+    const v2, 0xffff
+
+    aput v2, v0, v1
+
+    return-object v0
+
+    :gp_on
+    const/4 v1, 0x1
+
+    if-gt p1, v1, :gp_miles
+
+    const/4 v4, 0x1
+
+    const/4 v5, 0x0
+
+    move v2, p0
+
+    const/16 v1, 0x3e8
+
+    if-lt p0, v1, :gp_small
+
+    add-int/lit8 v2, p0, 0x32
+
+    div-int/lit8 v2, v2, 0x64
+
+    goto :gp_tenths
+
+    :gp_miles
+    const/4 v4, 0x2
+
+    const/4 v5, 0x3
+
+    mul-int/lit16 v2, p0, 0x4e2
+
+    div-int/lit16 v2, v2, 0x17d
+
+    const/16 v1, 0x3b6
+
+    if-ge v2, v1, :gp_mi
+
+    const/4 v1, 0x4
+
+    if-ne p1, v1, :gp_small
+
+    const/4 v5, 0x4
+
+    div-int/lit8 v2, v2, 0x3
+
+    goto :gp_small
+
+    :gp_mi
+    mul-int/lit8 v2, p0, 0xa
+
+    add-int/lit16 v2, v2, 0x324
+
+    div-int/lit16 v2, v2, 0x649
+
+    :gp_tenths
+    const/4 v1, 0x0
+
+    aput v4, v0, v1
+
+    const/4 v1, 0x1
+
+    rem-int/lit8 v3, v2, 0xa
+
+    aput v3, v0, v1
+
+    const/4 v1, 0x2
+
+    div-int/lit8 v3, v2, 0xa
+
+    aput v3, v0, v1
+
+    return-object v0
+
+    # Kia's rounding: down to 50, or to 10 below 50
+    :gp_small
+    const/16 v1, 0x32
+
+    const/16 v3, 0x32
+
+    if-ge v2, v1, :gp_round
+
+    const/16 v3, 0xa
+
+    :gp_round
+    div-int/2addr v2, v3
+
+    mul-int/2addr v2, v3
+
+    if-gtz v2, :gp_put
+
+    move v2, v3
+
+    :gp_put
+    const/4 v1, 0x0
+
+    aput v5, v0, v1
+
+    const/4 v1, 0x2
+
+    aput v2, v0, v1
+
+    return-object v0
+.end method
+A sendHud(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V 327
 .method private sendHud(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V
     .registers 16
 
@@ -1201,7 +1455,11 @@ A sendHud(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V 286
     return-void
 
     :dhud_begin
+    invoke-direct {p0, p1, p2, p3}, Lcom/daudio/app/dipo/e/u;->exitPic(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V
+
     const/4 v0, 0x0
+
+    iput v0, p0, Lcom/daudio/app/dipo/e/u;->mHudGap:I
 
     const-string v1, ""
 
@@ -1263,10 +1521,28 @@ A sendHud(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V 286
 
     array-length v5, v3
 
-    if-ge v4, v5, :dhud_pack
+    if-ge v4, v5, :dhud_ahead
 
     aget v5, v3, v4
 
+    goto :dhud_next
+
+    # The phone names only the current maneuver: take the one after it from the route's list,
+    # at any distance, as Kia's navigation does.
+    :dhud_ahead
+    const/4 v4, 0x0
+
+    aget v5, v3, v4
+
+    iget v6, p3, Lcom/daudio/app/dipo/e/c;->be:I
+
+    invoke-static {v2, v5, v6}, Lcom/daudio/app/dipo/e/u;->nextOf(Ljava/util/LinkedHashMap;II)I
+
+    move-result v5
+
+    if-ltz v5, :dhud_pack
+
+    :dhud_next
     invoke-static {v5}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
 
     move-result-object v5
@@ -1284,6 +1560,26 @@ A sendHud(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V 286
     move-result v5
 
     if-lez v5, :dhud_pack
+
+    # the phone rounds this distance: not more than what is left of the route after the first turn
+    invoke-static {p3}, Lcom/daudio/app/dipo/e/c;->g(Lcom/daudio/app/dipo/e/c;)I
+
+    move-result v7
+
+    iget v8, p3, Lcom/daudio/app/dipo/e/c;->ba:I
+
+    if-lez v8, :dhud_gap
+
+    sub-int/2addr v7, v8
+
+    if-lez v7, :dhud_gap
+
+    if-ge v7, v5, :dhud_gap
+
+    move v5, v7
+
+    :dhud_gap
+    iput v5, p0, Lcom/daudio/app/dipo/e/u;->mHudGap:I
 
     invoke-static {v6}, Lcom/daudio/app/dipo/e/v;->a(Lcom/daudio/app/dipo/e/v;)I
 
@@ -1346,7 +1642,6 @@ A sendHud(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V 286
     move-result-object v5
     :try_end_dhud
     .catch Ljava/lang/Throwable; {:try_start_dhud .. :try_end_dhud} :dhud_fail
-
     goto :dhud_len
 
     :dhud_fail
@@ -1469,7 +1764,7 @@ A sendHud(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V 286
 
     return-void
 .end method
-A clearHudExtras()V 44
+A clearHudExtras()V 50
 .method private clearHudExtras()V
     .registers 12
 
@@ -1480,6 +1775,12 @@ A clearHudExtras()V 44
     return-void
 
     :dextras_go
+    const/4 v1, 0x0
+
+    const v2, 0xffff
+
+    invoke-direct {p0, v1, v2}, Lcom/daudio/app/dipo/e/u;->putExitPic(II)V
+
     const/4 v1, 0x0
 
     const/4 v2, 0x0
@@ -1514,7 +1815,7 @@ A clearHudExtras()V 44
 
     return-void
 .end method
-A sendHudDist(FI)V 101
+A sendHudDist(FI)V 113
 .method private sendHudDist(FI)V
     .registers 13
 
@@ -1600,25 +1901,355 @@ A sendHudDist(FI)V 101
 
     move v3, v6
 
-    const/4 v4, 0x0
+    iget v4, p0, Lcom/daudio/app/dipo/e/u;->mHudGap:I
 
-    const/4 v5, 0x0
+    invoke-static {v4, p2}, Lcom/daudio/app/dipo/e/u;->gapParts(II)[I
 
-    const/4 v6, 0x0
+    move-result-object v9
 
     const/4 v7, 0x0
 
-    const/4 v8, 0x0
+    aget v4, v9, v7
 
-    const/4 v9, 0x0
+    const/4 v7, 0x1
+
+    aget v5, v9, v7
+
+    const/4 v7, 0x2
+
+    aget v6, v9, v7
+
+    const/16 v7, 0xf
+
+    const/16 v8, 0xf
+
+    const v9, 0xffff
 
     invoke-virtual/range {v0 .. v9}, Lcom/hkmc/cluster/NavigationCluster;->updateTBTSubInfo2C(IIIIIIIII)V
 
     return-void
 .end method
-A laneIcon(I)I 102
+A lanesPass(Z)Z 52
+.method private static lanesPass(Z)Z
+    .registers 4
+
+    # Whether the lanes shown lead past the exit: 28A comes before 28B, and there the way is straight on.
+    # p0 the exit is on the right
+    sget-boolean v0, Lcom/daudio/app/dipo/e/u;->sLaneOn:Z
+
+    if-eqz v0, :lp_no
+
+    sget v0, Lcom/daudio/app/dipo/e/u;->sLaneCur:I
+
+    sget-object v1, Lcom/daudio/app/dipo/e/u;->sLaneTake:Ljava/util/HashMap;
+
+    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+
+    move-result-object v0
+
+    invoke-virtual {v1, v0}, Ljava/util/HashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object v0
+
+    if-eqz v0, :lp_no
+
+    check-cast v0, Ljava/lang/Integer;
+
+    invoke-virtual {v0}, Ljava/lang/Integer;->intValue()I
+
+    move-result v0
+
+    if-eqz v0, :lp_no
+
+    # bit n: direction n of laneIcon, 2 to 4 right, 5 to 8 U-turn and left
+    const/16 v1, 0x1e0
+
+    if-eqz p0, :lp_side
+
+    const/16 v1, 0x1c
+
+    :lp_side
+    and-int/2addr v0, v1
+
+    if-nez v0, :lp_no
+
+    const/4 v0, 0x1
+
+    return v0
+
+    :lp_no
+    const/4 v0, 0x0
+
+    return v0
+.end method
+A exitPic(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V 196
+.method private exitPic(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V
+    .registers 15
+
+    # The HUD's picture of a highway exit, while the cluster draws the exit's road: from epp/ArHud's 457 m. A picture is the road
+    # and the way on it: 4 5 right exit of three lanes, 7 9 of two, 1 2 left exit of three, 10 12 of two.
+    # p1 the turn's icon, p2 the phone, p3 its route update
+    const/4 v0, 0x0
+
+    const v1, 0xffff
+
+    const/4 v2, 0x1
+
+    const/16 v3, 0x51
+
+    if-eq p1, v3, :ep_exit
+
+    const/4 v2, 0x0
+
+    const/16 v3, 0x52
+
+    if-ne p1, v3, :ep_put
+
+    :ep_exit
+    if-eqz p2, :ep_put
+
+    if-eqz p3, :ep_put
+
+    iget v3, p3, Lcom/daudio/app/dipo/e/c;->ba:I
+
+    if-lez v3, :ep_put
+
+    const/16 v4, 0x1c9
+
+    if-gt v3, v4, :ep_put
+
+    # the phone's lanes: v3 how many, v4 and v5 whether the left and the right one is to take
+    const/4 v3, 0x0
+
+    const/4 v4, 0x0
+
+    const/4 v5, 0x0
+
+    sget-boolean v6, Lcom/daudio/app/dipo/e/u;->sLaneOn:Z
+
+    if-eqz v6, :ep_type
+
+    sget-object v6, Lcom/daudio/app/dipo/e/u;->sLaneMap:Ljava/util/HashMap;
+
+    sget v7, Lcom/daudio/app/dipo/e/u;->sLaneCur:I
+
+    invoke-static {v7}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+
+    move-result-object v7
+
+    invoke-virtual {v6, v7}, Ljava/util/HashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object v6
+
+    if-eqz v6, :ep_type
+
+    check-cast v6, [B
+
+    const/4 v7, 0x1
+
+    aget-byte v3, v6, v7
+
+    if-lez v3, :ep_type
+
+    const/4 v7, 0x3
+
+    aget-byte v4, v6, v7
+
+    add-int/lit8 v7, v3, 0x2
+
+    aget-byte v5, v6, v7
+
+    # a part to take is 01, one to avoid 11
+    shr-int/lit8 v7, v4, 0x1
+
+    not-int v7, v7
+
+    and-int/2addr v4, v7
+
+    and-int/lit8 v4, v4, 0x15
+
+    shr-int/lit8 v7, v5, 0x1
+
+    not-int v7, v7
+
+    and-int/2addr v5, v7
+
+    and-int/lit8 v5, v5, 0x15
+
+    # An off-ramp without a side (iAP2 8) leaves where the lanes to take are; no lanes, no picture.
+    :ep_type
+    iget-object v6, p0, Lcom/daudio/app/dipo/e/u;->Am:Ljava/util/LinkedHashMap;
+
+    if-eqz v6, :ep_put
+
+    invoke-virtual {v6, p2}, Ljava/util/LinkedHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object v6
+
+    if-eqz v6, :ep_put
+
+    check-cast v6, Ljava/util/LinkedHashMap;
+
+    invoke-static {p3}, Lcom/daudio/app/dipo/e/c;->e(Lcom/daudio/app/dipo/e/c;)[I
+
+    move-result-object v7
+
+    if-eqz v7, :ep_put
+
+    array-length v8, v7
+
+    if-lez v8, :ep_put
+
+    const/4 v8, 0x0
+
+    aget v7, v7, v8
+
+    invoke-static {v7}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+
+    move-result-object v7
+
+    invoke-virtual {v6, v7}, Ljava/util/LinkedHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object v6
+
+    if-eqz v6, :ep_put
+
+    check-cast v6, Lcom/daudio/app/dipo/e/v;
+
+    invoke-static {v6}, Lcom/daudio/app/dipo/e/v;->a(Lcom/daudio/app/dipo/e/v;)I
+
+    move-result v6
+
+    const/16 v7, 0x8
+
+    if-ne v6, v7, :ep_road
+
+    if-eqz v4, :ep_right
+
+    if-nez v5, :ep_put
+
+    const/4 v2, 0x0
+
+    goto :ep_road
+
+    :ep_right
+    if-eqz v5, :ep_put
+
+    const/4 v2, 0x1
+
+    # not while the lanes lead past an exit before this one; three lanes unless the phone counts fewer
+    :ep_road
+    invoke-static {v2}, Lcom/daudio/app/dipo/e/u;->lanesPass(Z)Z
+
+    move-result v6
+
+    if-nez v6, :ep_put
+
+    if-lez v3, :ep_three
+
+    const/4 v4, 0x2
+
+    if-gt v3, v4, :ep_three
+
+    const/4 v0, 0x7
+
+    const/16 v1, 0x9
+
+    if-nez v2, :ep_put
+
+    const/16 v0, 0xa
+
+    const/16 v1, 0xc
+
+    goto :ep_put
+
+    :ep_three
+    const/4 v0, 0x4
+
+    const/4 v1, 0x5
+
+    if-nez v2, :ep_put
+
+    const/4 v0, 0x1
+
+    const/4 v1, 0x2
+
+    :ep_put
+    invoke-direct {p0, v0, v1}, Lcom/daudio/app/dipo/e/u;->putExitPic(II)V
+
+    return-void
+.end method
+A putExitPic(II)V 64
+.method private putExitPic(II)V
+    .registers 10
+
+    # p1 the picture, 0 for none, p2 the way on it. Kia's navigation sends each once.
+    iget v0, p0, Lcom/daudio/app/dipo/e/u;->mExitPic:I
+
+    if-ne v0, p1, :pp_new
+
+    return-void
+
+    :pp_new
+    iget-object v0, p0, Lcom/daudio/app/dipo/e/u;->Ak:Lcom/hkmc/cluster/NavigationCluster;
+
+    if-nez v0, :pp_go
+
+    return-void
+
+    :pp_go
+    iput p1, p0, Lcom/daudio/app/dipo/e/u;->mExitPic:I
+
+    new-instance v1, Ljava/lang/StringBuilder;
+
+    const-string v2, "exit picture "
+
+    invoke-direct {v1, v2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v1, p1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    const-string v2, " way "
+
+    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v1, p2}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v1
+
+    sget-object v2, Lcom/daudio/app/dipo/e/u;->LOG_TAG:Ljava/lang/String;
+
+    invoke-static {v2, v1}, Lcom/daudio/app/dipo/a/a;->i(Ljava/lang/String;Ljava/lang/String;)V
+
+    move v1, p1
+
+    move v2, p2
+
+    const v3, 0xffff
+
+    const/4 v4, 0x0
+
+    const/4 v5, 0x0
+
+    :try_start_pp
+    invoke-virtual/range {v0 .. v5}, Lcom/hkmc/cluster/NavigationCluster;->updateCluDataNew_14(IIIII)V
+    :try_end_pp
+    .catch Ljava/lang/Throwable; {:try_start_pp .. :try_end_pp} :pp_old
+    return-void
+
+    # a framework without the call has no pictures
+    :pp_old
+    move-exception v0
+
+    return-void
+.end method
+A laneIcon(I)I 105
 .method private static laneIcon(I)I
     .registers 2
+
+    # the phone's int16 arrives unsigned: 65446 is -90
+    int-to-short p0, p0
 
     const/16 v0, 0xb4
 
@@ -1719,172 +2350,408 @@ A laneIcon(I)I 102
 
     return v0
 .end method
-A laneOne(Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjGroup;)[I 167
+A laneOne(Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjGroup;)[I 113
 .method private static laneOne(Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjGroup;)[I
-    .registers 10
+    .registers 11
 
-    const/4 v0, 0x4
+    # v0 the lane's directions, v1 the ones to take (bit n: direction n of laneIcon), v2 the lane's status
+    const/4 v0, 0x0
 
-    new-array v0, v0, [I
-
-    const/4 v1, 0x1
+    const/4 v1, 0x0
 
     const/4 v2, 0x0
 
-    aput v1, v0, v2
+    if-eqz p0, :one_done
 
     const/4 v3, 0x0
 
-    const/4 v4, 0x0
+    :one_loop
+    invoke-virtual {p0}, Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjGroup;->getItemCnt()I
 
+    move-result v4
+
+    if-ge v3, v4, :one_take
+
+    invoke-virtual {p0, v3}, Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjGroup;->getObjItem(I)Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjItem;
+
+    move-result-object v4
+
+    add-int/lit8 v3, v3, 0x1
+
+    if-eqz v4, :one_loop
+
+    invoke-virtual {v4}, Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjItem;->getItemParamType()I
+
+    move-result v5
+
+    const/4 v6, 0x5
+
+    if-eq v5, v6, :one_ints
+
+    const/16 v6, 0x8
+
+    if-ne v5, v6, :one_loop
+
+    :one_ints
+    invoke-virtual {v4}, Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjItem;->getItemIntArray()[I
+
+    move-result-object v5
+
+    if-eqz v5, :one_loop
+
+    invoke-virtual {v4}, Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjItem;->getItemId()I
+
+    move-result v4
+
+    const/4 v6, 0x0
+
+    :one_value
+    array-length v7, v5
+
+    if-ge v6, v7, :one_loop
+
+    aget v7, v5, v6
+
+    add-int/lit8 v6, v6, 0x1
+
+    const/4 v8, 0x1
+
+    if-ne v4, v8, :one_angle
+
+    move v2, v7
+
+    goto :one_value
+
+    # one item per arrow of the lane: add them up
+    :one_angle
+    invoke-static {v7}, Lcom/daudio/app/dipo/e/u;->laneIcon(I)I
+
+    move-result v7
+
+    shl-int v7, v8, v7
+
+    const/4 v8, 0x2
+
+    if-ne v4, v8, :one_hi
+
+    or-int/2addr v0, v7
+
+    goto :one_value
+
+    :one_hi
+    const/4 v8, 0x3
+
+    if-ne v4, v8, :one_loop
+
+    or-int/2addr v1, v7
+
+    goto :one_value
+
+    # The arrow to take need not be in the list. A usable lane (1 good, 2 preferred) without one is all to take.
+    :one_take
+    or-int/2addr v0, v1
+
+    if-nez v1, :one_done
+
+    if-lez v2, :one_done
+
+    move v1, v0
+
+    :one_done
+    invoke-static {v0, v1}, Lcom/daudio/app/dipo/e/u;->laneGlyphs(II)[I
+
+    move-result-object v0
+
+    return-object v0
+.end method
+A laneLog(I[B)V 82
+.method private static laneLog(I[B)V
+    .registers 7
+
+    # "lane frame 0: 3 lanes 3 7 0 0 / 1 1 0 0 / 13 16 18 0": each lane's states and parts
+    new-instance v0, Ljava/lang/StringBuilder;
+
+    const-string v1, "lane frame "
+
+    invoke-direct {v0, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v0, p0}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    const-string v1, ": "
+
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    const/4 v1, 0x1
+
+    aget-byte v1, p1, v1
+
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    const-string v2, " lanes"
+
+    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    const/4 v2, 0x0
+
+    :ll_lane
+    if-ge v2, v1, :ll_out
+
+    const-string v3, " / "
+
+    invoke-virtual {v0, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    add-int/lit8 v3, v2, 0x3
+
+    aget-byte v3, p1, v3
+
+    invoke-virtual {v0, v3}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    mul-int/lit8 v3, v2, 0x3
+
+    add-int/lit8 v3, v3, 0x13
+
+    const/4 p0, 0x0
+
+    :ll_part
+    const/4 v4, 0x3
+
+    if-ge p0, v4, :ll_next
+
+    const/16 v4, 0x20
+
+    invoke-virtual {v0, v4}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+
+    add-int v4, v3, p0
+
+    aget-byte v4, p1, v4
+
+    invoke-virtual {v0, v4}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    add-int/lit8 p0, p0, 0x1
+
+    goto :ll_part
+
+    :ll_next
+    add-int/lit8 v2, v2, 0x1
+
+    goto :ll_lane
+
+    :ll_out
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v0
+
+    sget-object v1, Lcom/daudio/app/dipo/e/u;->LOG_TAG:Ljava/lang/String;
+
+    invoke-static {v1, v0}, Lcom/daudio/app/dipo/a/a;->i(Ljava/lang/String;Ljava/lang/String;)V
+
+    return-void
+.end method
+A laneGlyphs(II)[I 206
+.method private static laneGlyphs(II)[I
+    .registers 14
+
+    # {states, part, part, part, directions to take} for one lane of the 0xf1 frame: two bits per part, 1 white (take it), 3 grey.
+    # p0 the lane's directions, p1 the ones to take: bit n is direction n of laneIcon.
+    # A lane with several arrows is drawn from parts of its own. A table holds the part of each direction as
+    # part + '0'. See docs/ar-hud-atlas.md, 11.
+    const/4 v0, 0x5
+
+    new-array v0, v0, [I
+
+    const/4 v1, 0x4
+
+    aput p1, v0, v1
+
+    const-string v1, "18765234"
+
+    const/4 v10, 0x1
+
+    const/16 v11, 0x8
+
+    # v2 the directions that fit in three parts, v3 how many: first those to take
+    const/4 v2, 0x0
+
+    const/4 v3, 0x0
+
+    move v4, p1
+
+    :lg_pass
+    const/4 v5, 0x0
+
+    :lg_pick
+    if-ge v5, v11, :lg_picked
+
+    invoke-virtual {v1, v5}, Ljava/lang/String;->charAt(I)C
+
+    move-result v6
+
+    add-int/lit8 v6, v6, -0x30
+
+    shl-int v6, v10, v6
+
+    add-int/lit8 v5, v5, 0x1
+
+    and-int v7, v6, p0
+
+    and-int/2addr v7, v4
+
+    if-eqz v7, :lg_pick
+
+    and-int v7, v6, v2
+
+    if-nez v7, :lg_pick
+
+    const/4 v7, 0x3
+
+    if-ge v3, v7, :lg_pick
+
+    or-int/2addr v2, v6
+
+    add-int/lit8 v3, v3, 0x1
+
+    goto :lg_pick
+
+    :lg_picked
+    if-eq v4, p0, :lg_kept
+
+    move v4, p0
+
+    goto :lg_pass
+
+    :lg_kept
+    if-nez v3, :lg_family
+
+    return-object v0
+
+    # v4 table of the first part, v5 of the others
+    :lg_family
+    const-string v4, "012345678"
+
+    move-object v5, v4
+
+    if-eq v3, v10, :lg_draw
+
+    and-int/lit16 v6, v2, 0x1e0
+
+    and-int/lit8 v7, v2, 0x1c
+
+    and-int/lit8 v8, v2, 0x2
+
+    const/4 v9, 0x3
+
+    if-ne v3, v9, :lg_two
+
+    # straight 47, left 49 48 50 51, right 53 52 54
+    const-string v4, "0_defcba`"
+
+    move-object v5, v4
+
+    if-nez v7, :lg_draw
+
+    if-eqz v8, :lg_draw
+
+    # all on the left: straight 37, left 39 38 40, U-turn 41, or 56 without a sharp left
+    const-string v4, "0U000YXWV"
+
+    move-object v5, v4
+
+    and-int/lit8 v6, v2, 0x40
+
+    if-nez v6, :lg_draw
+
+    const-string v4, "0U000hXWV"
+
+    move-object v5, v4
+
+    goto :lg_draw
+
+    :lg_two
+    if-eqz v6, :lg_right
+
+    if-eqz v7, :lg_left
+
+    # left and right without straight: the first part has the stem
+    const-string v4, "0FQPIJKON"
+
+    const-string v5, "0FGHIJKLM"
+
+    goto :lg_draw
+
+    # straight 9, left 12 13 11, U-turn 10; without straight the first is 14 or 15
+    :lg_left
+    const-string v5, "09000:;<="
+
+    const-string v4, "09000:;>?"
+
+    goto :lg_draw
+
+    # straight 16, right 18 19 17; without straight the first is 20 or 21
+    :lg_right
+    const-string v5, "0@CBA0000"
+
+    const-string v4, "0@EDA0000"
+
+    :lg_draw
     const/4 v6, 0x0
 
     const/4 v7, 0x0
 
-    const/4 v8, 0x0
+    :lg_part
+    if-ge v6, v11, :lg_out
 
-    if-nez p0, :one_go
+    invoke-virtual {v1, v6}, Ljava/lang/String;->charAt(I)C
 
-    return-object v0
+    move-result v8
 
-    :one_go
-    invoke-virtual {p0}, Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjGroup;->getItemCnt()I
+    add-int/lit8 v8, v8, -0x30
 
-    move-result v1
+    add-int/lit8 v6, v6, 0x1
 
-    const/4 v2, 0x0
+    shl-int v9, v10, v8
 
-    :one_loop
-    if-ge v2, v1, :one_icons
+    and-int/2addr v9, v2
 
-    invoke-virtual {p0, v2}, Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjGroup;->getObjItem(I)Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjItem;
+    if-eqz v9, :lg_part
 
-    move-result-object v3
+    and-int/2addr v9, p1
 
-    if-nez v3, :one_item
+    invoke-virtual {v4, v8}, Ljava/lang/String;->charAt(I)C
 
-    goto :one_next
+    move-result v8
 
-    :one_item
-    invoke-virtual {v3}, Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjItem;->getItemParamType()I
+    add-int/lit8 v8, v8, -0x30
 
-    move-result v4
+    move-object v4, v5
 
-    const/4 v5, 0x5
+    add-int/lit8 v3, v7, 0x1
 
-    if-eq v4, v5, :one_ints
+    aput v8, v0, v3
 
-    const/16 v5, 0x8
+    const/4 v8, 0x1
 
-    if-ne v4, v5, :one_next
+    if-nez v9, :lg_state
 
-    :one_ints
-    invoke-virtual {v3}, Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjItem;->getItemIntArray()[I
+    const/4 v8, 0x3
 
-    move-result-object v8
+    :lg_state
+    mul-int/lit8 v7, v7, 0x2
 
-    if-nez v8, :one_id
+    shl-int/2addr v8, v7
 
-    goto :one_next
+    const/4 v9, 0x0
 
-    :one_id
-    array-length v4, v8
+    aget v7, v0, v9
 
-    if-lez v4, :one_next
+    or-int/2addr v7, v8
 
-    invoke-virtual {v3}, Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjItem;->getItemId()I
+    aput v7, v0, v9
 
-    move-result v4
+    move v7, v3
 
-    const/4 v5, 0x1
+    goto :lg_part
 
-    if-ne v4, v5, :one_ang
-
-    const/4 v5, 0x0
-
-    aget v4, v8, v5
-
-    # Status 0 is not a lane to take. 1 (good) and 2 (preferred) are.
-    if-lez v4, :one_next
-
-    const/4 v4, 0x2
-
-    const/4 v5, 0x0
-
-    aput v4, v0, v5
-
-    goto :one_next
-
-    :one_ang
-    const/4 v5, 0x2
-
-    if-ne v4, v5, :one_hi
-
-    move-object v6, v8
-
-    goto :one_next
-
-    :one_hi
-    const/4 v5, 0x3
-
-    if-ne v4, v5, :one_next
-
-    move-object v7, v8
-
-    :one_next
-    add-int/lit8 v2, v2, 0x1
-
-    goto :one_loop
-
-    :one_icons
-    if-eqz v7, :one_fill
-
-    array-length v1, v7
-
-    if-lez v1, :one_fill
-
-    const/4 v1, 0x2
-
-    const/4 v2, 0x0
-
-    aput v1, v0, v2
-
-    :one_fill
-    if-eqz v6, :one_done
-
-    array-length v1, v6
-
-    const/4 v2, 0x0
-
-    const/4 v3, 0x0
-
-    :one_a
-    const/4 v4, 0x3
-
-    if-ge v2, v1, :one_done
-
-    if-ge v3, v4, :one_done
-
-    aget v4, v6, v2
-
-    invoke-static {v4}, Lcom/daudio/app/dipo/e/u;->laneIcon(I)I
-
-    move-result v4
-
-    if-eqz v4, :one_skip
-
-    add-int/lit8 v5, v3, 0x1
-
-    aput v4, v0, v5
-
-    add-int/lit8 v3, v3, 0x1
-
-    :one_skip
-    add-int/lit8 v2, v2, 0x1
-
-    goto :one_a
-
-    :one_done
+    :lg_out
     return-object v0
 .end method
 A sessUp()Z 54
@@ -1942,16 +2809,19 @@ A sessUp()Z 54
 
     return v0
 .end method
-A applyLanes(Ljava/lang/Object;)V 277
+A applyLanes(Ljava/lang/Object;)V 302
 .method public static applyLanes(Ljava/lang/Object;)V
     .registers 16
 
     invoke-static {}, Lepp/Gate;->tbt()Z
-    move-result v0
-    if-nez v0, :epp_tbt_on
-    return-void
-    :epp_tbt_on
 
+    move-result v0
+
+    if-nez v0, :epp_tbt_on
+
+    return-void
+
+    :epp_tbt_on
     sget-object v0, Lcom/daudio/app/dipo/e/u;->sNavi:Lcom/daudio/app/dipo/e/u;
 
     if-nez v0, :al_have
@@ -1984,7 +2854,8 @@ A applyLanes(Ljava/lang/Object;)V 277
     return-void
 
     :al_grp
-    const/16 v2, 0x8
+    # the ninth value of v10: the directions to take, of all lanes
+    const/16 v2, 0x9
 
     new-array v10, v2, [I
 
@@ -2009,7 +2880,7 @@ A applyLanes(Ljava/lang/Object;)V 277
     const/4 v3, 0x0
 
     :al_items
-    if-ge v3, v2, :al_build
+    if-ge v3, v2, :al_frame
 
     invoke-virtual {v1, v3}, Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjGroup;->getObjItem(I)Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjItem;
 
@@ -2072,31 +2943,21 @@ A applyLanes(Ljava/lang/Object;)V 277
 
     move-result-object v6
 
-    :al_next
-    add-int/lit8 v3, v3, 0x1
+    if-eqz v6, :al_next
 
-    goto :al_items
+    # one item per lane: add each to the row
+    array-length v8, v6
 
-    :al_build
-    if-nez v6, :al_rows
-
-    const/4 v9, 0x0
-
-    goto :al_frame
-
-    :al_rows
-    array-length v2, v6
-
-    const/4 v3, 0x0
+    const/4 v0, 0x0
 
     :al_one
-    if-ge v3, v2, :al_frame
+    if-ge v0, v8, :al_next
 
     const/16 v5, 0x8
 
-    if-ge v9, v5, :al_frame
+    if-ge v9, v5, :al_next
 
-    aget-object v4, v6, v3
+    aget-object v4, v6, v0
 
     invoke-static {v4}, Lcom/daudio/app/dipo/e/u;->laneOne(Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjGroup;)[I
 
@@ -2126,11 +2987,28 @@ A applyLanes(Ljava/lang/Object;)V 277
 
     aput v7, v13, v9
 
+    const/4 v5, 0x4
+
+    aget v7, v4, v5
+
+    const/16 v5, 0x8
+
+    aget v4, v10, v5
+
+    or-int/2addr v7, v4
+
+    aput v7, v10, v5
+
     add-int/lit8 v9, v9, 0x1
 
-    add-int/lit8 v3, v3, 0x1
+    add-int/lit8 v0, v0, 0x1
 
     goto :al_one
+
+    :al_next
+    add-int/lit8 v3, v3, 0x1
+
+    goto :al_items
 
     :al_frame
     const/16 v2, 0x51
@@ -2208,11 +3086,25 @@ A applyLanes(Ljava/lang/Object;)V 277
     goto :al_pack
 
     :al_send
+    invoke-static {v14, v2}, Lcom/daudio/app/dipo/e/u;->laneLog(I[B)V
+
     sget-object v0, Lcom/daudio/app/dipo/e/u;->sLaneMap:Ljava/util/HashMap;
 
     invoke-static {v14}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
 
     move-result-object v1
+
+    invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+    sget-object v0, Lcom/daudio/app/dipo/e/u;->sLaneTake:Ljava/util/HashMap;
+
+    const/16 v2, 0x8
+
+    aget v2, v10, v2
+
+    invoke-static {v2}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+
+    move-result-object v2
 
     invoke-virtual {v0, v1, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
@@ -2241,7 +3133,7 @@ A noteLanes(Lcom/daudio/app/dipo/e/c;)V 20
 
     return-void
 .end method
-A clearLanes()V 15
+A clearLanes()V 19
 .method static clearLanes()V
     .registers 2
 
@@ -2250,6 +3142,10 @@ A clearLanes()V 15
     sput-boolean v0, Lcom/daudio/app/dipo/e/u;->sLaneOn:Z
 
     sget-object v0, Lcom/daudio/app/dipo/e/u;->sLaneMap:Ljava/util/HashMap;
+
+    invoke-virtual {v0}, Ljava/util/HashMap;->clear()V
+
+    sget-object v0, Lcom/daudio/app/dipo/e/u;->sLaneTake:Ljava/util/HashMap;
 
     invoke-virtual {v0}, Ljava/util/HashMap;->clear()V
 
@@ -2441,6 +3337,8 @@ F sLaneCur:I 1
 .field private static sLaneCur:I
 F sLaneMap:Ljava/util/HashMap; 1
 .field private static sLaneMap:Ljava/util/HashMap;
+F sLaneTake:Ljava/util/HashMap; 1
+.field private static sLaneTake:Ljava/util/HashMap;
 F mHudType:I 1
 .field private mHudType:I
 F mHudNext:I 1
@@ -2449,14 +3347,39 @@ F mHudRoad:Ljava/lang/String; 1
 .field private mHudRoad:Ljava/lang/String;
 F mNavOn:Z 1
 .field private mNavOn:Z
+F mHudGap:I 1
+.field private mHudGap:I
+F mExitPic:I 1
+.field private mExitPic:I
 E
 C Lcom/daudio/app/dipo/e/v;
 K a(IILjava/lang/Object;)V
-M 19e131d4ccf65e56 1 12
-H 1 1 0 3 ece8ea08b67f100a 3
+M 19e131d4ccf65e56 1 13
+H 1 1 0 3 ece8ea08b67f100a 5
 const/4 v11, 0x0
 const/4 v0, 0x0
 iput-boolean v0, p0, Lcom/daudio/app/dipo/e/v;->eppHasExit:Z
+const/4 v0, 0x0
+iput-object v0, p0, Lcom/daudio/app/dipo/e/v;->eppExitNo:Ljava/lang/String;
+H 48 48 46 50 42e0cbc0ce44dc5f 18
+const/16 v4, 0xd
+if-ne v7, v4, :str_known
+aget-object v2, v2, v1
+iput-object v2, p0, Lcom/daudio/app/dipo/e/v;->eppExitNo:Ljava/lang/String;
+new-instance v4, Ljava/lang/StringBuilder;
+invoke-direct {v4}, Ljava/lang/StringBuilder;-><init>()V
+const-string v7, "exit number "
+invoke-virtual {v4, v7}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+move-result-object v4
+invoke-virtual {v4, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+move-result-object v4
+invoke-virtual {v4}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+move-result-object v4
+invoke-static {}, Lcom/daudio/app/dipo/e/u;->access$100()Ljava/lang/String;
+move-result-object v2
+invoke-static {v2, v4}, Lcom/daudio/app/dipo/a/a;->i(Ljava/lang/String;Ljava/lang/String;)V
+goto/16 40
+:str_known
 H 156 156 154 158 251a9acf726f792a 21
 if-nez v11, :epp_keep_dt
 const/4 v2, 0x0
@@ -2540,27 +3463,205 @@ A desc(Lcom/daudio/app/dipo/e/v;)Ljava/lang/String; 7
 
     return-object v0
 .end method
-A eppRemember(Lcom/daudio/app/dipo/e/v;)I 18
+A eppRemember(Lcom/daudio/app/dipo/e/v;)I 48
 .method public static eppRemember(Lcom/daudio/app/dipo/e/v;)I
-    .registers 5
-
-    iget v0, p0, Lcom/daudio/app/dipo/e/v;->DS:I
-
-    iget-object v1, p0, Lcom/daudio/app/dipo/e/v;->DT:[I
-
-    iget v2, p0, Lcom/daudio/app/dipo/e/v;->DU:I
-
-    iget-boolean v3, p0, Lcom/daudio/app/dipo/e/v;->eppHasExit:Z
-    invoke-static {v0, v1, v2, v3}, Lepp/ArHud;->remember(I[IIZ)V
+    .registers 8
 
     invoke-static {p0}, Lcom/daudio/app/dipo/e/v;->a(Lcom/daudio/app/dipo/e/v;)I
 
-    move-result p0
+    move-result v0
 
-    return p0
+    iget v1, p0, Lcom/daudio/app/dipo/e/v;->DS:I
+
+    iget-object v2, p0, Lcom/daudio/app/dipo/e/v;->DT:[I
+
+    iget v3, p0, Lcom/daudio/app/dipo/e/v;->DU:I
+
+    iget-boolean v4, p0, Lcom/daudio/app/dipo/e/v;->eppHasExit:Z
+
+    if-nez v2, :rm_go
+
+    invoke-direct {p0}, Lcom/daudio/app/dipo/e/v;->mergeRoad()Ljava/lang/String;
+
+    move-result-object v5
+
+    if-eqz v5, :rm_go
+
+    # a merge: the main road comes from behind on the left, on the right where one drives on the left
+    const/4 v2, 0x1
+
+    new-array v2, v2, [I
+
+    const/16 v5, 0xca
+
+    iget v6, p0, Lcom/daudio/app/dipo/e/v;->DR:I
+
+    if-eqz v6, :rm_side
+
+    const/16 v5, 0x9e
+
+    :rm_side
+    const/4 v6, 0x0
+
+    aput v5, v2, v6
+
+    const/4 v4, 0x1
+
+    :rm_go
+    invoke-static {v0, v1, v2, v3, v4}, Lepp/ArHud;->remember(II[IIZ)V
+
+    return v0
 .end method
 F eppHasExit:Z 1
-.field private eppHasExit:Z
+.field eppHasExit:Z
+K <init>(Lcom/daudio/app/dipo/e/v;)V
+M c8a10b23a5df2a68 0 1
+H 42 42 40 44 eff1370c1166ec89 4
+iget-boolean v0, p1, Lcom/daudio/app/dipo/e/v;->eppHasExit:Z
+iput-boolean v0, p0, Lcom/daudio/app/dipo/e/v;->eppHasExit:Z
+iget-object v0, p1, Lcom/daudio/app/dipo/e/v;->eppExitNo:Ljava/lang/String;
+iput-object v0, p0, Lcom/daudio/app/dipo/e/v;->eppExitNo:Ljava/lang/String;
+K e(Lcom/daudio/app/dipo/e/v;)Ljava/lang/String;
+M 51389098e44fdbb7 0 2
+H 1 1 0 3 dd0f9c877046f864 3
+invoke-direct {p0}, Lcom/daudio/app/dipo/e/v;->mergeRoad()Ljava/lang/String;
+move-result-object v0
+if-nez v0, :road_ok
+H 2 2 0 4 13d15632d502f2c9 3
+:road_ok
+invoke-virtual {p0, v0}, Lcom/daudio/app/dipo/e/v;->withExit(Ljava/lang/String;)Ljava/lang/String;
+move-result-object v0
+A mergeRoad()Ljava/lang/String; 36
+.method private mergeRoad()Ljava/lang/String;
+    .registers 5
+
+    # Apple Maps sends a merge as "straight" (3) with the road after the next maneuver; the road to merge onto is only in
+    # the text. Null when this is no merge.
+    const/4 v0, 0x0
+
+    iget v1, p0, Lcom/daudio/app/dipo/e/v;->DM:I
+
+    const/4 v2, 0x3
+
+    if-ne v1, v2, :mr_no
+
+    iget-object v1, p0, Lcom/daudio/app/dipo/e/v;->DL:Ljava/lang/String;
+
+    if-eqz v1, :mr_no
+
+    const-string v2, "Merge onto "
+
+    invoke-virtual {v1, v2}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :mr_no
+
+    invoke-virtual {v2}, Ljava/lang/String;->length()I
+
+    move-result v2
+
+    invoke-virtual {v1, v2}, Ljava/lang/String;->substring(I)Ljava/lang/String;
+
+    move-result-object v0
+
+    :mr_no
+    return-object v0
+.end method
+A withExit(Ljava/lang/String;)Ljava/lang/String; 91
+.method final withExit(Ljava/lang/String;)Ljava/lang/String;
+    .registers 6
+
+    # "Exit 11N Flatbush Ave North": the screens draw one line and cut its end themselves
+    iget-object v0, p0, Lcom/daudio/app/dipo/e/v;->eppExitNo:Ljava/lang/String;
+
+    if-eqz v0, :we_same
+
+    invoke-virtual {v0}, Ljava/lang/String;->trim()Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/lang/String;->length()I
+
+    move-result v1
+
+    if-eqz v1, :we_same
+
+    if-nez p1, :we_road
+
+    const-string p1, ""
+
+    :we_road
+    const-string v2, "Exit "
+
+    invoke-virtual {v0, v2}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+
+    move-result v1
+
+    if-eqz v1, :we_no
+
+    const/4 v1, 0x5
+
+    invoke-virtual {v0, v1}, Ljava/lang/String;->substring(I)Ljava/lang/String;
+
+    move-result-object v0
+
+    :we_no
+    const-string v1, " "
+
+    invoke-virtual {v0, v1}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    # the road has the number itself ("36 Trans Canada Hwy 1"): the word only
+    invoke-virtual {p1, v0}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+
+    move-result v1
+
+    if-eqz v1, :we_word
+
+    invoke-virtual {v2, p1}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    return-object v0
+
+    :we_word
+    # "Exits 9A-B" as it is
+    const-string v3, "Exit"
+
+    invoke-virtual {v0, v3}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+
+    move-result v1
+
+    if-nez v1, :we_put
+
+    invoke-virtual {v2, v0}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    :we_put
+    invoke-virtual {p1, v0}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+
+    move-result v1
+
+    if-nez v1, :we_same
+
+    invoke-virtual {v0, p1}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/lang/String;->trim()Ljava/lang/String;
+
+    move-result-object v0
+
+    return-object v0
+
+    :we_same
+    return-object p1
+.end method
+F eppExitNo:Ljava/lang/String; 1
+.field eppExitNo:Ljava/lang/String;
 E
 C Lcom/daudio/app/dipo/i/e;
 K jw()Z
@@ -3173,7 +4274,7 @@ N Lepp/Gate; epp/Gate.smali 594
     :goto_15
     return p0
 .end method
-N Lepp/ArHud; epp/ArHud.smali 1660
+N Lepp/ArHud; epp/ArHud.smali 1802
 .class public final Lepp/ArHud;
 .super Ljava/lang/Object;
 .source "ArHud.java"
@@ -3207,6 +4308,8 @@ N Lepp/ArHud; epp/ArHud.smali 1660
 .field private static lType:I
 
 .field private static lUnit:I
+
+.field private static maneuver:I
 
 .field private static roads:[I
 
@@ -3982,7 +5085,33 @@ N Lepp/ArHud; epp/ArHud.smali 1660
 .end method
 
 .method public static declared-synchronized remember(I[IIZ)V
-    .registers 5
+    .registers 6
+
+    const-class v0, Lepp/ArHud;
+
+    monitor-enter v0
+
+    const/4 v1, 0x0
+
+    :try_start_4
+    invoke-static {v1, p0, p1, p2, p3}, Lepp/ArHud;->remember(II[IIZ)V
+    :try_end_7
+    .catchall {:try_start_4 .. :try_end_7} :catchall_9
+
+    monitor-exit v0
+
+    return-void
+
+    :catchall_9
+    move-exception p0
+
+    monitor-exit v0
+
+    throw p0
+.end method
+
+.method public static declared-synchronized remember(II[IIZ)V
+    .registers 6
 
     const-class v0, Lepp/ArHud;
 
@@ -3990,30 +5119,32 @@ N Lepp/ArHud; epp/ArHud.smali 1660
 
     .line 51
     :try_start_3
-    sput p0, Lepp/ArHud;->junction:I
+    sput p0, Lepp/ArHud;->maneuver:I
 
-    if-nez p1, :cond_9
+    sput p1, Lepp/ArHud;->junction:I
 
-    const/4 p0, 0x0
+    if-nez p2, :cond_9
+
+    const/4 p1, 0x0
 
     goto :goto_f
 
     .line 52
     :cond_9
-    invoke-virtual {p1}, [I->clone()Ljava/lang/Object;
+    invoke-virtual {p2}, [I->clone()Ljava/lang/Object;
 
-    move-result-object p0
+    move-result-object p1
 
-    check-cast p0, [I
+    check-cast p1, [I
 
     :goto_f
-    sput-object p0, Lepp/ArHud;->roads:[I
+    sput-object p1, Lepp/ArHud;->roads:[I
 
     .line 53
-    sput p2, Lepp/ArHud;->exit:I
+    sput p3, Lepp/ArHud;->exit:I
 
     .line 54
-    sput-boolean p3, Lepp/ArHud;->exitPresent:Z
+    sput-boolean p4, Lepp/ArHud;->exitPresent:Z
     :try_end_15
     .catchall {:try_start_3 .. :try_end_15} :catchall_17
 
@@ -4023,11 +5154,11 @@ N Lepp/ArHud; epp/ArHud.smali 1660
     return-void
 
     :catchall_17
-    move-exception p0
+    move-exception p1
 
     monitor-exit v0
 
-    throw p0
+    throw p1
 .end method
 
 .method private static sectorIndex(I)I
@@ -4212,6 +5343,12 @@ N Lepp/ArHud; epp/ArHud.smali 1660
     aput v4, v3, v1
 
     .line 186
+    invoke-static {}, Lepp/ArHud;->turnAngle()I
+
+    move-result v4
+
+    if-gtz v4, :cond_29
+
     sget-boolean v4, Lepp/ArHud;->exitPresent:Z
 
     if-eqz v4, :cond_29
@@ -4434,6 +5571,92 @@ N Lepp/ArHud; epp/ArHud.smali 1660
     return p0
 .end method
 
+.method private static turnAngle()I
+    .registers 6
+
+    # 0: keep the angle of the icon
+    const/4 v0, 0x0
+
+    sget v1, Lepp/ArHud;->junction:I
+
+    if-nez v1, :ta_none
+
+    sget-boolean v1, Lepp/ArHud;->exitPresent:Z
+
+    if-eqz v1, :ta_none
+
+    sget v1, Lepp/ArHud;->maneuver:I
+
+    sget v2, Lepp/ArHud;->exit:I
+
+    # v3: slight, v4: left
+    const/4 v3, 0x0
+
+    const/4 v4, 0x0
+
+    const/16 v5, 0x2
+
+    if-eq v1, v5, :ta_off
+
+    const/16 v5, 0x15
+
+    if-eq v1, v5, :ta_off
+
+    const/16 v5, 0x32
+
+    if-eq v1, v5, :ta_slight
+
+    const/4 v4, 0x1
+
+    neg-int v2, v2
+
+    const/16 v5, 0x1
+
+    if-eq v1, v5, :ta_off
+
+    const/16 v5, 0x14
+
+    if-eq v1, v5, :ta_off
+
+    const/16 v5, 0x31
+
+    if-ne v1, v5, :ta_none
+
+    :ta_slight
+    const/4 v3, 0x1
+
+    :ta_off
+    if-lez v2, :ta_none
+
+    const/16 v5, 0xb4
+
+    if-gt v2, v5, :ta_none
+
+    const/16 v0, 0x2d
+
+    if-nez v3, :ta_side
+
+    const/16 v5, 0x44
+
+    if-lt v2, v5, :ta_side
+
+    const/16 v0, 0x5a
+
+    const/16 v5, 0x71
+
+    if-lt v2, v5, :ta_side
+
+    const/16 v0, 0x87
+
+    :ta_side
+    if-eqz v4, :ta_none
+
+    rsub-int v0, v0, 0x168
+
+    :ta_none
+    return v0
+.end method
+
 .method public static declared-synchronized update(Lcom/hkmc/cluster/NavigationCluster;IIFFIIIII)V
     .registers 30
 
@@ -4584,6 +5807,27 @@ N Lepp/ArHud; epp/ArHud.smali 1660
 
     and-int/lit16 v15, v4, 0x1ff
 
+    :try_start_75
+    invoke-static {}, Lepp/ArHud;->turnAngle()I
+
+    move-result v4
+
+    if-lez v4, :turn_own
+
+    const/16 v5, 0xd
+
+    if-eq v14, v5, :turn_set
+
+    const/16 v5, 0x19
+
+    if-ne v14, v5, :turn_own
+
+    :turn_set
+    const/16 v14, 0xd
+
+    move v15, v4
+
+    :turn_own
     const/16 v4, 0xd
 
     const/4 v5, 0x0
@@ -4591,7 +5835,6 @@ N Lepp/ArHud; epp/ArHud.smali 1660
     if-ne v14, v4, :cond_7b
 
     .line 73
-    :try_start_75
     invoke-static {v15}, Lepp/ArHud;->sideStreets(I)I
 
     move-result v4
@@ -4852,6 +6095,7 @@ R Lcom/daudio/app/dipo/e/c; aX:I
 R Lcom/daudio/app/dipo/e/c; aY:Ljava/lang/String;
 R Lcom/daudio/app/dipo/e/c; aZ:I
 R Lcom/daudio/app/dipo/e/c; ba:I
+R Lcom/daudio/app/dipo/e/c; be:I
 R Lcom/daudio/app/dipo/e/c; bg:I
 R Lcom/daudio/app/dipo/e/c; bi:Z
 R Lcom/daudio/app/dipo/e/c; e(Lcom/daudio/app/dipo/e/c;)[I
@@ -4864,31 +6108,43 @@ R Lcom/daudio/app/dipo/e/u; Am:Ljava/util/LinkedHashMap;
 R Lcom/daudio/app/dipo/e/u; LOG_TAG:Ljava/lang/String;
 R Lcom/daudio/app/dipo/e/u; a(Ljava/lang/Integer;Ljava/lang/Object;)V
 R Lcom/daudio/app/dipo/e/u; aP(Ljava/lang/String;)V
+R Lcom/daudio/app/dipo/e/u; access$100()Ljava/lang/String;
 R Lcom/daudio/app/dipo/e/u; aheadIcon(IIII)I
 R Lcom/daudio/app/dipo/e/u; applyLanes(Ljava/lang/Object;)V
 R Lcom/daudio/app/dipo/e/u; clearHudExtras()V
 R Lcom/daudio/app/dipo/e/u; clearLanes()V
 R Lcom/daudio/app/dipo/e/u; clearRoute()V
+R Lcom/daudio/app/dipo/e/u; exitPic(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V
 R Lcom/daudio/app/dipo/e/u; flushLanes()V
+R Lcom/daudio/app/dipo/e/u; gapParts(II)[I
 R Lcom/daudio/app/dipo/e/u; gpsBearing()F
 R Lcom/daudio/app/dipo/e/u; hudIcon(I)I
 R Lcom/daudio/app/dipo/e/u; hudName(Lcom/daudio/app/dipo/e/v;)Ljava/lang/String;
+R Lcom/daudio/app/dipo/e/u; isArrival(Lcom/daudio/app/dipo/e/v;)Z
+R Lcom/daudio/app/dipo/e/u; laneGlyphs(II)[I
 R Lcom/daudio/app/dipo/e/u; laneIcon(I)I
+R Lcom/daudio/app/dipo/e/u; laneLog(I[B)V
 R Lcom/daudio/app/dipo/e/u; laneOne(Lcom/tcc/iap2/Iap2NotiMsg$Iap2ObjGroup;)[I
+R Lcom/daudio/app/dipo/e/u; lanesPass(Z)Z
 R Lcom/daudio/app/dipo/e/u; mContext:Landroid/content/Context;
+R Lcom/daudio/app/dipo/e/u; mExitPic:I
+R Lcom/daudio/app/dipo/e/u; mHudGap:I
 R Lcom/daudio/app/dipo/e/u; mHudNext:I
 R Lcom/daudio/app/dipo/e/u; mHudRoad:Ljava/lang/String;
 R Lcom/daudio/app/dipo/e/u; mHudType:I
 R Lcom/daudio/app/dipo/e/u; mNavOn:Z
 R Lcom/daudio/app/dipo/e/u; nR()V
 R Lcom/daudio/app/dipo/e/u; nS()V
+R Lcom/daudio/app/dipo/e/u; nextOf(Ljava/util/LinkedHashMap;II)I
 R Lcom/daudio/app/dipo/e/u; noteLanes(Lcom/daudio/app/dipo/e/c;)V
+R Lcom/daudio/app/dipo/e/u; putExitPic(II)V
 R Lcom/daudio/app/dipo/e/u; rawUnit(I)I
 R Lcom/daudio/app/dipo/e/u; rawValue(II)F
 R Lcom/daudio/app/dipo/e/u; repush(I)V
 R Lcom/daudio/app/dipo/e/u; sLaneCur:I
 R Lcom/daudio/app/dipo/e/u; sLaneMap:Ljava/util/HashMap;
 R Lcom/daudio/app/dipo/e/u; sLaneOn:Z
+R Lcom/daudio/app/dipo/e/u; sLaneTake:Ljava/util/HashMap;
 R Lcom/daudio/app/dipo/e/u; sNavi:Lcom/daudio/app/dipo/e/u;
 R Lcom/daudio/app/dipo/e/u; sendHud(ILjava/lang/Integer;Lcom/daudio/app/dipo/e/c;)V
 R Lcom/daudio/app/dipo/e/u; sendHudBlank()V
@@ -4896,7 +6152,9 @@ R Lcom/daudio/app/dipo/e/u; sendHudDist(FI)V
 R Lcom/daudio/app/dipo/e/u; sendTrip(Lcom/daudio/app/dipo/e/c;)V
 R Lcom/daudio/app/dipo/e/u; sessUp()Z
 R Lcom/daudio/app/dipo/e/v; DL:Ljava/lang/String;
+R Lcom/daudio/app/dipo/e/v; DM:I
 R Lcom/daudio/app/dipo/e/v; DO:I
+R Lcom/daudio/app/dipo/e/v; DR:I
 R Lcom/daudio/app/dipo/e/v; DS:I
 R Lcom/daudio/app/dipo/e/v; DT:[I
 R Lcom/daudio/app/dipo/e/v; DU:I
@@ -4906,13 +6164,17 @@ R Lcom/daudio/app/dipo/e/v; c(Lcom/daudio/app/dipo/e/v;)I
 R Lcom/daudio/app/dipo/e/v; d(Lcom/daudio/app/dipo/e/v;)I
 R Lcom/daudio/app/dipo/e/v; desc(Lcom/daudio/app/dipo/e/v;)Ljava/lang/String;
 R Lcom/daudio/app/dipo/e/v; e(Lcom/daudio/app/dipo/e/v;)Ljava/lang/String;
+R Lcom/daudio/app/dipo/e/v; eppExitNo:Ljava/lang/String;
 R Lcom/daudio/app/dipo/e/v; eppHasExit:Z
 R Lcom/daudio/app/dipo/e/v; eppRemember(Lcom/daudio/app/dipo/e/v;)I
 R Lcom/daudio/app/dipo/e/v; f(Lcom/daudio/app/dipo/e/v;)I
+R Lcom/daudio/app/dipo/e/v; mergeRoad()Ljava/lang/String;
+R Lcom/daudio/app/dipo/e/v; withExit(Ljava/lang/String;)Ljava/lang/String;
 R Lcom/daudio/app/dipo/service/DipoService; bC()Lcom/daudio/app/dipo/service/DipoService;
 R Lcom/daudio/app/dipo/service/DipoService; eE()Z
 R Lcom/daudio/app/dipo/service/DipoService; eppState()I
 R Lcom/daudio/app/dipo/service/DipoService; hc:I
+R Lcom/hkmc/cluster/NavigationCluster; updateCluDataNew_14(IIIII)V
 R Lcom/hkmc/cluster/NavigationCluster; updateLaneInfo([B)V
 R Lcom/hkmc/cluster/NavigationCluster; updateTBTInfo(IIFFIIIII)V
 R Lcom/hkmc/cluster/NavigationCluster; updateTBTSubInfo(FIIIIIIFII)V
@@ -4943,8 +6205,10 @@ R Lepp/ArHud; lDistance:F
 R Lepp/ArHud; lSide:I
 R Lepp/ArHud; lType:I
 R Lepp/ArHud; lUnit:I
+R Lepp/ArHud; maneuver:I
 R Lepp/ArHud; meters(FI)F
 R Lepp/ArHud; norm(I)I
+R Lepp/ArHud; remember(II[IIZ)V
 R Lepp/ArHud; remember(I[IIZ)V
 R Lepp/ArHud; roads:[I
 R Lepp/ArHud; sectorIndex(I)I
@@ -4953,6 +6217,7 @@ R Lepp/ArHud; sideStreets(I)I
 R Lepp/ArHud; step(FI)F
 R Lepp/ArHud; subInfo(Lcom/hkmc/cluster/NavigationCluster;FIIIIIIFII)V
 R Lepp/ArHud; tenths(F)F
+R Lepp/ArHud; turnAngle()I
 R Lepp/ArHud; turnOn:Lcom/hkmc/cluster/NavigationCluster;
 R Lepp/ArHud; update(Lcom/hkmc/cluster/NavigationCluster;IIFFIIIII)V
 R Lepp/Gate; OFFSET_M:F
@@ -4971,44 +6236,35 @@ R Lepp/Gate; units(Ljava/lang/String;)I
 R Ljava/io/BufferedReader; <init>(Ljava/io/Reader;)V
 R Ljava/io/BufferedReader; close()V
 R Ljava/io/BufferedReader; readLine()Ljava/lang/String;
-R Ljava/io/File; <init>(Ljava/lang/String;)V
-R Ljava/io/File; renameTo(Ljava/io/File;)Z
-R Ljava/io/File; setReadable(ZZ)Z
-R Ljava/io/FileOutputStream; <init>(Ljava/io/File;)V
-R Ljava/io/FileOutputStream; <init>(Ljava/lang/String;)V
-R Ljava/io/FileOutputStream; close()V
-R Ljava/io/FileOutputStream; write([B)V
 R Ljava/io/FileReader; <init>(Ljava/lang/String;)V
 R Ljava/lang/Class; getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
 R Ljava/lang/Float; isInfinite(F)Z
 R Ljava/lang/Float; isNaN(F)Z
-R Ljava/lang/Integer; parseInt(Ljava/lang/String;)I
+R Ljava/lang/Integer; intValue()I
 R Ljava/lang/Integer; toHexString(I)Ljava/lang/String;
 R Ljava/lang/Integer; valueOf(I)Ljava/lang/Integer;
-R Ljava/lang/Long; parseLong(Ljava/lang/String;)J
 R Ljava/lang/Math; abs(I)I
 R Ljava/lang/Math; floor(D)D
 R Ljava/lang/Math; max(FF)F
 R Ljava/lang/Math; min(II)I
 R Ljava/lang/Math; round(F)I
 R Ljava/lang/Object; <init>()V
+R Ljava/lang/String; charAt(I)C
+R Ljava/lang/String; concat(Ljava/lang/String;)Ljava/lang/String;
 R Ljava/lang/String; equals(Ljava/lang/Object;)Z
 R Ljava/lang/String; getBytes(Ljava/lang/String;)[B
-R Ljava/lang/String; indexOf(I)I
 R Ljava/lang/String; length()I
 R Ljava/lang/String; replace(CC)Ljava/lang/String;
 R Ljava/lang/String; startsWith(Ljava/lang/String;)Z
 R Ljava/lang/String; substring(I)Ljava/lang/String;
-R Ljava/lang/String; substring(II)Ljava/lang/String;
 R Ljava/lang/String; trim()Ljava/lang/String;
 R Ljava/lang/StringBuilder; <init>()V
 R Ljava/lang/StringBuilder; <init>(Ljava/lang/String;)V
+R Ljava/lang/StringBuilder; append(C)Ljava/lang/StringBuilder;
 R Ljava/lang/StringBuilder; append(I)Ljava/lang/StringBuilder;
-R Ljava/lang/StringBuilder; append(J)Ljava/lang/StringBuilder;
 R Ljava/lang/StringBuilder; append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 R Ljava/lang/StringBuilder; append(Z)Ljava/lang/StringBuilder;
 R Ljava/lang/StringBuilder; toString()Ljava/lang/String;
-R Ljava/lang/System; nanoTime()J
 R Ljava/lang/reflect/Field; getBoolean(Ljava/lang/Object;)Z
 R Ljava/lang/reflect/Field; setAccessible(Z)V
 R Ljava/util/Arrays; fill([II)V
